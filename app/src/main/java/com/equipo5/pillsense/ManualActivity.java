@@ -9,10 +9,10 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-
+/** Pantalla "Manual de uso": muestra el manual del cuidador o del paciente. */
 public class ManualActivity extends AppCompatActivity {
 
-
+    /** Extra del Intent para decir qué manual enseñar. */
     public static final String EXTRA_ES_PACIENTE = "es_paciente";
 
     @Override
@@ -26,6 +26,7 @@ public class ManualActivity extends AppCompatActivity {
 
         TextView tvIntro = findViewById(R.id.tvIntroManual);
         tvIntro.setText(esPaciente ? R.string.manual_intro_paciente : R.string.manual_intro_cuidador);
+
         if (esPaciente) {
             tvIntro.setTextSize(22);
             pintarSecciones(R.array.manual_paciente_titulos, R.array.manual_paciente_textos, true);
@@ -34,9 +35,7 @@ public class ManualActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * Añade una tarjeta desplegable por cada pareja título/texto.
-     */
+    /** Añade una tarjeta desplegable por cada pareja título/texto. */
     private void pintarSecciones(int idTitulos, int idTextos, boolean letraGrande) {
         String[] titulos = getResources().getStringArray(idTitulos);
         String[] textos = getResources().getStringArray(idTextos);
@@ -52,20 +51,20 @@ public class ManualActivity extends AppCompatActivity {
             tvTitulo.setText(titulos[i]);
             tvTexto.setText(i < textos.length ? textos[i] : "");
 
-            // El paciente lo ve tdo mas grande
+            // El paciente lo ve todo más grande
             if (letraGrande) {
                 tvTitulo.setTextSize(24);
                 tvTexto.setTextSize(20);
-
-                // Al tocar la cabecera se abre o se cierra, y la flecha gira
-                seccion.findViewById(R.id.cabeceraSeccion).setOnClickListener(v -> {
-                    boolean abierta = tvTexto.getVisibility() == View.VISIBLE;
-                    tvTexto.setVisibility(abierta ? View.GONE : View.VISIBLE);
-                    ivFlecha.animate().rotation(abierta ? 90 : 270).setDuration(150).start();
-                });
-
-                contenedor.addView(seccion);
             }
+
+            // Al tocar la cabecera se abre o se cierra, y la flecha gira
+            seccion.findViewById(R.id.cabeceraSeccion).setOnClickListener(v -> {
+                boolean abierta = tvTexto.getVisibility() == View.VISIBLE;
+                tvTexto.setVisibility(abierta ? View.GONE : View.VISIBLE);
+                ivFlecha.animate().rotation(abierta ? 90 : 270).setDuration(150).start();
+            });
+
+            contenedor.addView(seccion);
         }
     }
 }
