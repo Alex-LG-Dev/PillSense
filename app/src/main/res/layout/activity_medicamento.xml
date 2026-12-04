@@ -89,19 +89,32 @@
                 android:textColor="@color/texto_principal"
                 android:textSize="@dimen/texto_pequeno" />
 
-            <EditText
+            <!-- Se puede elegir de la lista de medicamentos comunes (T101) o escribir uno nuevo -->
+            <AutoCompleteTextView
                 android:id="@+id/etNombreMed"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/altura_campo"
                 android:layout_marginTop="@dimen/espacio_pequeno"
                 android:background="@drawable/bg_campos"
+                android:completionThreshold="1"
+                android:dropDownHeight="280dp"
+                android:dropDownVerticalOffset="4dp"
                 android:hint="@string/med_nombre_hint"
                 android:importantForAutofill="no"
                 android:inputType="textCapSentences"
                 android:paddingHorizontal="@dimen/espacio_medio"
+                android:popupBackground="@drawable/bg_campos"
                 android:textColor="@color/azul_noche"
                 android:textColorHint="@color/gris_pizarra"
                 android:textSize="@dimen/texto_normal" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:text="@string/med_nombre_ayuda"
+                android:textColor="@color/texto_secundario"
+                android:textSize="@dimen/texto_pequeno" />
 
             <!-- 3. DOSIS -->
             <TextView
@@ -126,6 +139,17 @@
                 android:textColorHint="@color/gris_pizarra"
                 android:textSize="@dimen/texto_normal" />
 
+            <!-- Aviso que solo se ve si la dosis se ha rellenado sola desde la lista (T101) -->
+            <TextView
+                android:id="@+id/tvAvisoDosisMed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/med_aviso_dosis"
+                android:textColor="@color/texto_principal"
+                android:textSize="@dimen/texto_pequeno"
+                android:visibility="gone" />
 
             <!-- 5. GUARDAR -->
             <com.google.android.material.button.MaterialButton

@@ -79,6 +79,11 @@
     <string name="med_cancelar">Cancelar</string>
     <string name="med_borrado">Medicamento borrado</string>
     <string name="med_error_borrar">No se ha podido borrar: %1$s</string>
+    <!-- Lista de medicamentos comunes (T101) -->
+    <string name="med_nombre_ayuda">Toca el campo para elegir de la lista de medicamentos comunes o escribe uno que no esté.</string>
+    <string name="med_sugerencia_nombre">%1$s %2$s</string>
+    <string name="med_sugerencia_forma">%1$s · cantidad en cada unidad del envase</string>
+    <string name="med_aviso_dosis">Esta dosis es la cantidad de medicamento que trae cada unidad del envase, no una recomendación de tratamiento. Revísala y sigue siempre lo que te haya indicado tu médico.</string>
 
     <!-- Formulario de toma -->
     <string name="toma_titulo_nueva">Nueva toma</string>

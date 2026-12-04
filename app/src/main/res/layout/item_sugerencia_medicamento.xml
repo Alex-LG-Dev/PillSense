@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una fila de la lista de medicamentos comunes (T101): nombre + dosis del envase y forma -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/altura_campo"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/espacio_medio"
+    android:paddingVertical="@dimen/espacio_pequeno">
+
+    <!-- Colores fijos, igual que el campo (bg_campos es blanco también en modo oscuro) -->
+    <TextView
+        android:id="@+id/tvSugerenciaNombre"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/azul_noche"
+        android:textSize="@dimen/texto_normal"
+        android:textStyle="bold"
+        tools:text="Omeprazol 20 mg" />
+
+    <TextView
+        android:id="@+id/tvSugerenciaForma"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/gris_pizarra"
+        android:textSize="@dimen/texto_pequeno"
+        tools:text="cápsulas · cantidad por unidad" />
+</LinearLayout>
