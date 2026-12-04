@@ -1,11 +1,17 @@
 package com.equipo5.pillsense;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.MotionEvent;
+import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.RadioGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -37,8 +43,17 @@ public class MedicamentoActivity extends AppCompatActivity {
     // Medicamentos del usuario que ha iniciado sesión
     private DatabaseReference refMedicamentos;
 
-    private EditText etNombre;
+    // Claves para no perder el medicamento elegido de la lista al girar la pantalla (T101)
+    private static final String ESTADO_NOMBRE_COMUN = "nombreComun";
+    private static final String ESTADO_DOSIS_COMUN = "dosisComun";
+    private static final String ESTADO_FORMA_COMUN = "formaComun";
+
+    private AutoCompleteTextView etNombre;
     private EditText etDosis;
+    private TextView tvAvisoDosis;
+
+    // Medicamento elegido de la lista de comunes (null si se escribe a mano o se está editando)
+    private MedicamentoComun sugerenciaElegida;
 
     private Button btnGuardar;
 
@@ -96,6 +111,10 @@ public class MedicamentoActivity extends AppCompatActivity {
         etDosis = findViewById(R.id.etDosisMed);
         btnGuardar = findViewById(R.id.btnGuardarMed);
         ivFoto = findViewById(R.id.ivFotoMed);
+        tvAvisoDosis = findViewById(R.id.tvAvisoDosisMed);
+
+        prepararListaComunes();
+        if (savedInstanceState != null) recuperarSugerencia(savedInstanceState);
 
         findViewById(R.id.btnCamara).setOnClickListener(v -> {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
@@ -156,6 +175,95 @@ public class MedicamentoActivity extends AppCompatActivity {
     }
 
 
+    /**
+     * T101: el campo "Nombre" ofrece la lista de medicamentos comunes.
+     * Se puede elegir uno (rellena nombre y dosis) o escribir otro que no esté.
+     */
+    @SuppressLint("ClickableViewAccessibility") // el clic se atiende también con setOnClickListener
+    private void prepararListaComunes() {
+        etNombre.setAdapter(new SugerenciasMedicamentoAdapter(this, CatalogoMedicamentos.cargar(this)));
+
+        // Al tocar el campo se abre la lista, aunque todavía no se haya escrito nada
+        etNombre.setOnTouchListener((v, evento) -> {
+            if (evento.getAction() == MotionEvent.ACTION_UP) mostrarListaComunes();
+            return false; // el campo sigue funcionando como siempre (cursor, teclado...)
+        });
+        // Con TalkBack el toque llega como un clic
+        etNombre.setOnClickListener(v -> mostrarListaComunes());
+
+        etNombre.setOnItemClickListener((padre, vista, posicion, id) ->
+                rellenarDesdeLista((MedicamentoComun) padre.getItemAtPosition(posicion)));
+
+        etNombre.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int inicio, int antes, int despues) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int inicio, int antes, int despues) { }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                comprobarNombreCambiado();
+            }
+        });
+    }
+
+    /** Abre el desplegable con los medicamentos que encajan con lo escrito (todos si está vacío). */
+    private void mostrarListaComunes() {
+        if (etNombre.getAdapter() == null || etNombre.isPopupShowing()) return;
+        SugerenciasMedicamentoAdapter adaptador = (SugerenciasMedicamentoAdapter) etNombre.getAdapter();
+        adaptador.getFilter().filter(etNombre.getText(), encontrados -> {
+            if (encontrados > 0 && etNombre.hasFocus() && !isFinishing()) {
+                etNombre.showDropDown();
+            }
+        });
+    }
+
+    /** Rellena nombre y dosis con el medicamento elegido. Los dos se pueden cambiar después. */
+    private void rellenarDesdeLista(MedicamentoComun med) {
+        // El nombre ya lo ha escrito el desplegable; aquí se apunta cuál es y se pone la dosis
+        sugerenciaElegida = med;
+        etNombre.setError(null);
+        etDosis.setText(med.getDosis());
+        etDosis.setError(null);
+        tvAvisoDosis.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * Si se cambia el nombre después de elegirlo de la lista, la dosis ya no es de ese medicamento.
+     * Si nadie la ha tocado, se borra para no guardarla por error. Si el usuario la cambió, se respeta.
+     */
+    private void comprobarNombreCambiado() {
+        if (sugerenciaElegida == null) return;
+        String nombreActual = CatalogoMedicamentos.normalizar(etNombre.getText().toString());
+        if (nombreActual.equals(CatalogoMedicamentos.normalizar(sugerenciaElegida.getNombre()))) return;
+
+        if (etDosis.getText().toString().trim().equals(sugerenciaElegida.getDosis())) {
+            etDosis.setText("");
+        }
+        sugerenciaElegida = null;
+        tvAvisoDosis.setVisibility(View.GONE);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle estado) {
+        super.onSaveInstanceState(estado);
+        if (sugerenciaElegida != null) {
+            estado.putString(ESTADO_NOMBRE_COMUN, sugerenciaElegida.getNombre());
+            estado.putString(ESTADO_DOSIS_COMUN, sugerenciaElegida.getDosis());
+            estado.putString(ESTADO_FORMA_COMUN, sugerenciaElegida.getForma());
+        }
+    }
+
+    /** Tras girar la pantalla, vuelve a apuntar qué medicamento se eligió de la lista. */
+    private void recuperarSugerencia(Bundle estado) {
+        String nombre = estado.getString(ESTADO_NOMBRE_COMUN);
+        String dosis = estado.getString(ESTADO_DOSIS_COMUN);
+        if (nombre == null || dosis == null) return;
+        sugerenciaElegida = new MedicamentoComun(nombre, dosis, estado.getString(ESTADO_FORMA_COMUN, ""));
+        tvAvisoDosis.setVisibility(View.VISIBLE);
+    }
+
     /** Guarda la foto elegida en Base64 y la enseña en la tarjeta. */
     private void ponerFoto(Bitmap foto) {
         if (foto == null) {
@@ -183,7 +291,10 @@ public class MedicamentoActivity extends AppCompatActivity {
                         finish();
                         return;
                     }
-                    etNombre.setText(med.getNombre());
+                    // Son los datos guardados: no vienen de la lista y no se abre el desplegable
+                    sugerenciaElegida = null;
+                    tvAvisoDosis.setVisibility(View.GONE);
+                    etNombre.setText(med.getNombre(), false);
                     etDosis.setText(med.getDosis());
 
 
