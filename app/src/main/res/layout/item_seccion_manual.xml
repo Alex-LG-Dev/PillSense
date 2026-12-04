@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/espacio_medio"
+    android:background="@drawable/bg_tarjeta"
+    android:orientation="vertical"
+    android:padding="@dimen/espacio_medio">
+
+    <!-- Cabecera: título + flecha (se toca para abrir/cerrar) -->
+    <LinearLayout
+        android:id="@+id/cabeceraSeccion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvTituloSeccion"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/texto_principal"
+            android:textSize="@dimen/texto_normal"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/ivFlechaSeccion"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:rotation="90"
+            android:src="@drawable/ic_chevron_derecha" />
+    </LinearLayout>
+
+    <!-- Contenido: oculto hasta que se abre -->
+    <TextView
+        android:id="@+id/tvTextoSeccion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/espacio_pequeno"
+        android:lineSpacingExtra="4dp"
+        android:textColor="@color/texto_secundario"
+        android:textSize="@dimen/texto_pequeno"
+        android:visibility="gone" />
+
+</LinearLayout>
