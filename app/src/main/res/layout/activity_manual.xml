@@ -4,7 +4,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/fondo_pantalla"
     android:orientation="vertical"
     tools:context=".ManualActivity">
 
@@ -27,6 +27,7 @@
                 android:id="@+id/tvIntroManual"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:textColor="@color/texto_principal"
                 android:textSize="@dimen/texto_normal" />
 
         </LinearLayout>
