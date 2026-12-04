@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manual_titulo">Manual de uso</string>
+    <string name="manual_boton_paciente">Manual de uso</string>
+    <string name="manual_intro_cuidador">Aquí tienes los pasos para gestionar el pastillero de tu paciente.</string>
+    <string name="manual_intro_paciente">Aquí te explicamos cómo usar PillSense paso a paso.</string>
+
+    <!-- Manual del cuidador:  -->
+    <string-array name="manual_cuidador_titulos">
+        <item>1. Vincular a tu paciente</item>
+        <item>2. Añadir medicamentos</item>
+        <item>3. Crear una toma</item>
+        <item>4. Ver las tomas de hoy</item>
+        <item>5. Ver el pastillero</item>
+        <item>6. Consultar el historial</item>
+        <item>7. Avisos de tomas olvidadas</item>
+        <item>8. Vincular el pastillero</item>
+        <item>9. Rellenar el pastillero</item>
+        <item>10. Tu perfil</item>
+    </string-array>
+
+    <string-array name="manual_cuidador_textos">
+        <item>Pide a tu paciente que abra su pantalla y pulse «Ver mi código».\n\nDespués, en el menú lateral, entra en «Mis pacientes», pulsa añadir y escribe ese código.\n\nSi cuidas a varias personas, elige desde ahí a quién quieres ver.</item>
+        <item>En la pestaña «Pastillas» pulsa el botón + y rellena el nombre del medicamento.\n\nPuedes hacerle una foto a la caja para reconocerlo más fácilmente.</item>
+        <item>Pulsa el botón flotante + y elige el medicamento, el cajón del pastillero, la hora de la toma y la hora límite.\n\nSi a la hora límite no se ha abierto el cajón, la toma se marcará como olvidada.</item>
+        <item>En la pestaña «Hoy» ves todas las tomas del día y su estado: tomada, pendiente u olvidada.\n\nSe actualiza sola en cuanto el paciente abre el cajón.</item>
+        <item>En la pestaña «Pastillero» ves cada cajón con el medicamento que tiene asignado y su foto.</item>
+        <item>En la pestaña «Historial» puedes ver las tomas de días anteriores.\n\nTambién verás el porcentaje de tomas hechas en la semana.</item>
+        <item>Si el paciente no abre el cajón antes de la hora límite, recibirás una notificación en el móvil.\n\nAsegúrate de tener las notificaciones de PillSense activadas.</item>
+        <item>Próximamente: podrás vincular el pastillero a tu cuenta.\n\nSolo tendrás que escribir en la App el código que aparece en la pantalla del pastillero.</item>
+        <item>Próximamente: activa el «Modo relleno» antes de rellenar los cajones.\n\nAsí, esas aperturas no contarán como tomas.</item>
+        <item>Desde el menú lateral, en «Perfil», puedes ver y editar tus datos.\n\nTambién puedes cambiar la foto y la contraseña, y cerrar sesión.</item>
+    </string-array>
+
+    <!-- Manual del paciente: -->
+    <string-array name="manual_paciente_titulos">
+        <item>1. Tu pantalla de inicio</item>
+        <item>2. Cuando te toca una pastilla</item>
+        <item>3. Marcar que te la has tomado</item>
+        <item>4. Si ahora no puedes</item>
+        <item>5. Ver todas tus pastillas</item>
+        <item>6. Pedir ayuda</item>
+        <item>7. Unirte con tu cuidador</item>
+        <item>8. Activar los avisos</item>
+    </string-array>
+
+    <string-array name="manual_paciente_textos">
+        <item>Al abrir la app verás la pastilla que te toca ahora.\n\nTambién verás en qué cajón está y a qué hora tomarla.</item>
+        <item>A la hora de la toma, el móvil te avisará con una pantalla grande.\n\nAbre el cajón que te indica y coge la pastilla.</item>
+        <item>Cuando te tomes la pastilla, pulsa el botón «Ya me la he tomado».\n\nTu cuidador lo verá en su móvil.</item>
+        <item>Si en ese momento no puedes, pulsa «Avísame en 10 minutos».\n\nEl móvil te volverá a avisar.</item>
+        <item>Pulsa «Ver todas mis pastillas» para ver las de hoy.\n\nVerás cuáles has tomado, cuáles faltan y cuáles no has tomado.</item>
+        <item>Si necesitas algo, pulsa el botón «Pedir ayuda».\n\nPodrás llamar a tu cuidador.\n\nSi es una emergencia, pulsa «Llamar al 112».</item>
+        <item>Pulsa «Ver mi código».\n\nDale ese número a la persona que te cuida para que lo escriba en su móvil.</item>
+        <item>Si arriba ves «Avisos desactivados», pulsa «Activar».\n\nAsí el móvil podrá avisarte de tus pastillas.</item>
+    </string-array>
+</resources>

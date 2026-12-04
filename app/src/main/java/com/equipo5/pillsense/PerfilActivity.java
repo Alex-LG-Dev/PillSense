@@ -32,6 +32,7 @@ public class PerfilActivity extends AppCompatActivity {
     private FirebaseUser usuario;
     private ImageView ivFoto;
     private TextView tvNombre, tvCorreo, tvTelefono, tvRol;
+    private boolean esPaciente = false;   // se rellena al leer el rol de Firebase
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,6 +56,9 @@ public class PerfilActivity extends AppCompatActivity {
                 startActivity(new Intent(this, EditarPerfilActivity.class)));
         findViewById(R.id.filaAvisos).setOnClickListener(v ->
                 Toast.makeText(this, "Avisos: próximamente", Toast.LENGTH_SHORT).show());
+        findViewById(R.id.filaManual).setOnClickListener(v ->
+                startActivity(new Intent(this, ManualActivity.class)
+                        .putExtra(ManualActivity.EXTRA_ES_PACIENTE, esPaciente)));
     }
 
     /** En onResume para que, al volver de "Editar mis datos", se vean los cambios. */
@@ -105,7 +109,8 @@ public class PerfilActivity extends AppCompatActivity {
                         }
 
                         String rol = datos.child("rol").getValue(String.class);
-                        tvRol.setText("paciente".equals(rol) ? "Paciente" : "Cuidador");
+                        esPaciente = "paciente".equals(rol);
+                        tvRol.setText(esPaciente ? "Paciente" : "Cuidador");
                         // Si el usuario ha puesto su foto, se ve en lugar de la de Google/Facebook
                         Bitmap foto = FotoUtils.deBase64(datos.child("foto").getValue(String.class));
                         if (foto != null) {

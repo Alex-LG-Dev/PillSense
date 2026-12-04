@@ -65,6 +65,10 @@
             android:name=".PrincipalActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Manual de uso (cuidador y paciente) -->
+        <activity
+            android:name=".ManualActivity"
+            android:exported="false" />
 
         <!-- Añadir / editar medicamento -->
         <activity

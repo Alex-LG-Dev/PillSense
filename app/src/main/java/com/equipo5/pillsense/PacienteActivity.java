@@ -190,6 +190,11 @@ public class PacienteActivity extends AppCompatActivity {
         btnPedirAyuda.setOnClickListener(v ->
                 startActivity(new Intent(this, PedirAyudaActivity.class)));
 
+        // "Manual de uso" abre el manual del paciente
+        findViewById(R.id.btnManual).setOnClickListener(v ->
+                startActivity(new Intent(this, ManualActivity.class)
+                        .putExtra(ManualActivity.EXTRA_ES_PACIENTE, true)));
+
         // Tarjeta azul: al pulsarla se abre "Aviso de toma"
 
         findViewById(R.id.tarjetaAhora).setOnClickListener(v -> {

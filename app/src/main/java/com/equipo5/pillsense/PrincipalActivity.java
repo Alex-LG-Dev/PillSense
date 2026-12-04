@@ -11,7 +11,8 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 
-
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.GravityCompat;
@@ -73,6 +74,28 @@ public class PrincipalActivity extends AppCompatActivity {
         dbUsuarios = FirebaseDatabase.getInstance("https://pillsense-d14cb-default-rtdb.europe-west1.firebasedatabase.app/").getReference("usuarios");
 
         drawerLayout = findViewById(R.id.drawer_layout);
+        // "Atrás" cierra el menú lateral si está abierto (también con el gesto de deslizar)
+        OnBackPressedCallback cerrarMenuAlVolver = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                drawerLayout.closeDrawer(GravityCompat.START);
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, cerrarMenuAlVolver);
+
+        if (drawerLayout != null) {
+            drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+                @Override
+                public void onDrawerOpened(@NonNull View drawerView) {
+                    cerrarMenuAlVolver.setEnabled(true);
+                }
+
+                @Override
+                public void onDrawerClosed(@NonNull View drawerView) {
+                    cerrarMenuAlVolver.setEnabled(false);
+                }
+            });
+        }
         navigationView = findViewById(R.id.nav_view);
 
         ViewPager2 viewPager = findViewById(R.id.viewPager);
@@ -118,7 +141,7 @@ public class PrincipalActivity extends AppCompatActivity {
                         viewPager.setCurrentItem(1, true);
                     }
                 } else if (id == R.id.nav_ayuda) {
-                    android.widget.Toast.makeText(this, "Pantalla Ayuda en construcción", android.widget.Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(PrincipalActivity.this, ManualActivity.class));
                 } else if (id == R.id.nav_acerca_de) {
                     startActivity(new Intent(PrincipalActivity.this, AcercaDeActivity.class));
                 } else if (id == R.id.nav_cerrar_sesion) {
@@ -253,12 +276,4 @@ public class PrincipalActivity extends AppCompatActivity {
         finish();
     }
 
-    @Override
-    public void onBackPressed() {
-        if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            drawerLayout.closeDrawer(GravityCompat.START);
-        } else {
-            super.onBackPressed();
-        }
-    }
 }
