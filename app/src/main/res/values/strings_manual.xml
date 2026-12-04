@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manual_titulo">Manual de uso</string>
+    <string name="manual_intro_cuidador">Aquí tienes los pasos para gestionar el pastillero de tu paciente.</string>
+    <string name="manual_intro_paciente">Aquí te explicamos cómo usar PillSense paso a paso.</string>
+</resources>
