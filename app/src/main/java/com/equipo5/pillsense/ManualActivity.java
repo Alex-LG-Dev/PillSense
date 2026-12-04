@@ -26,12 +26,18 @@ public class ManualActivity extends AppCompatActivity {
 
         TextView tvIntro = findViewById(R.id.tvIntroManual);
         tvIntro.setText(esPaciente ? R.string.manual_intro_paciente : R.string.manual_intro_cuidador);
-        if (!esPaciente) {
-            pintarSecciones(R.array.manual_cuidador_titulos, R.array.manual_cuidador_textos);
+        if (esPaciente) {
+            tvIntro.setTextSize(22);
+            pintarSecciones(R.array.manual_paciente_titulos, R.array.manual_paciente_textos, true);
+        } else {
+            pintarSecciones(R.array.manual_cuidador_titulos, R.array.manual_cuidador_textos, false);
         }
     }
-    /** Añade una tarjeta desplegable por cada pareja título/texto. */
-    private void pintarSecciones(int idTitulos, int idTextos) {
+
+    /**
+     * Añade una tarjeta desplegable por cada pareja título/texto.
+     */
+    private void pintarSecciones(int idTitulos, int idTextos, boolean letraGrande) {
         String[] titulos = getResources().getStringArray(idTitulos);
         String[] textos = getResources().getStringArray(idTextos);
         LinearLayout contenedor = findViewById(R.id.contenedorSecciones);
@@ -46,14 +52,20 @@ public class ManualActivity extends AppCompatActivity {
             tvTitulo.setText(titulos[i]);
             tvTexto.setText(i < textos.length ? textos[i] : "");
 
-            // Al tocar la cabecera se abre o se cierra, y la flecha gira
-            seccion.findViewById(R.id.cabeceraSeccion).setOnClickListener(v -> {
-                boolean abierta = tvTexto.getVisibility() == View.VISIBLE;
-                tvTexto.setVisibility(abierta ? View.GONE : View.VISIBLE);
-                ivFlecha.animate().rotation(abierta ? 90 : 270).setDuration(150).start();
-            });
+            // El paciente lo ve tdo mas grande
+            if (letraGrande) {
+                tvTitulo.setTextSize(24);
+                tvTexto.setTextSize(20);
 
-            contenedor.addView(seccion);
+                // Al tocar la cabecera se abre o se cierra, y la flecha gira
+                seccion.findViewById(R.id.cabeceraSeccion).setOnClickListener(v -> {
+                    boolean abierta = tvTexto.getVisibility() == View.VISIBLE;
+                    tvTexto.setVisibility(abierta ? View.GONE : View.VISIBLE);
+                    ivFlecha.animate().rotation(abierta ? 90 : 270).setDuration(150).start();
+                });
+
+                contenedor.addView(seccion);
+            }
         }
     }
 }
