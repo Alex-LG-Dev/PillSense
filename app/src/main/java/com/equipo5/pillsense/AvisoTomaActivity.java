@@ -19,6 +19,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ServerValue;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -36,6 +37,11 @@ public class AvisoTomaActivity extends AppCompatActivity {
     public static final String EXTRA_CAJON = "cajon";
 
     private static final String[] FRANJAS = {"Mañana", "Mediodía", "Tarde", "Noche"};
+
+    // true = pospone 10 s para probar; false = 5 minutos (uso real).
+    // Tiene que ir igual que MODO_PRUEBA del M5Stack para que vuelvan a sonar a la vez
+    private static final boolean MODO_PRUEBA = true;
+    private static final int SEGUNDOS_POSPONER = MODO_PRUEBA ? 10 : 5 * 60;
 
     private static final String DB_URL =
             "https://pillsense-d14cb-default-rtdb.europe-west1.firebasedatabase.app/";
@@ -116,9 +122,11 @@ public class AvisoTomaActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> Toast.makeText(this,
                         "No se ha podido guardar. Inténtalo otra vez", Toast.LENGTH_LONG).show());
 
-        // Ya está tomada: fuera el aviso de "10 minutos" y la notificación que haya en pantalla
+        // Ya está tomada: fuera el aviso de "5 minutos" y la notificación que haya en pantalla
         AlarmasToma.cancelarPospuesta(this, idToma);
         NotificationManagerCompat.from(this).cancel(idToma.hashCode());
+        // el pastillero también deje de avisar
+        enviarOrdenPastillero("silenciar", cajon);
 
 
         Intent intent = new Intent(this, TomaRegistradaActivity.class);
@@ -129,9 +137,30 @@ public class AvisoTomaActivity extends AppCompatActivity {
     }
 
     private void recordarLuego() {
-        AlarmasToma.posponer(this, idToma, hora, medicamento, cajon, 10);
+        AlarmasToma.posponer(this, idToma, hora, medicamento, cajon, SEGUNDOS_POSPONER);
+        enviarOrdenPastillero("posponer", cajon);   // T115: el pastillero también pospone
         NotificationManagerCompat.from(this).cancel(idToma.hashCode());
-        Toast.makeText(this, "Te avisaremos en 10 minutos", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, MODO_PRUEBA ? "Te avisaremos en 10 segundos"
+                : "Te avisaremos en 5 minutos", Toast.LENGTH_LONG).show();
         finish();
+    }
+
+    //  Avisa al pastillero (M5Stack) de lo que se ha pulsado en el aviso.
+    // La pasarela lo lee y lo manda por MQTT a pillsense
+    // orden: "posponer" (Avísame en 5 minutos) o "silenciar" (Ya me la he tomado)
+    static void enviarOrdenPastillero(String orden, int cajon) {
+        FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
+        if (usuario == null) return;
+
+        Map<String, Object> datos = new HashMap<>();
+        datos.put("orden", orden);
+        datos.put("cajon", cajon);                     // para que el M5Stack compruebe que es la toma que suena
+        datos.put("momento", ServerValue.TIMESTAMP);   // hora del servidor, para descartar órdenes viejas
+
+        FirebaseDatabase.getInstance(DB_URL)
+                .getReference("ordenesPastillero").child(usuario.getUid())
+                .setValue(datos)
+                .addOnSuccessListener(v -> android.util.Log.d("PillSenseOrden", "Orden enviada: " + orden))
+                .addOnFailureListener(e -> android.util.Log.e("PillSenseOrden", "No se pudo enviar la orden: " + e.getMessage()));
     }
 }

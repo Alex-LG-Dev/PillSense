@@ -30,9 +30,9 @@ public final class AlarmasToma {
 
 
     public static void posponer(Context ctx, String idToma, String hora, String medicamento,
-                                int cajon, int minutos) {
+                                int cajon, int segundos) {
         if (idToma == null) return;
-        long cuando = System.currentTimeMillis() + minutos * 60_000L;
+        long cuando = System.currentTimeMillis() + segundos* 1000L;
         programarEn(ctx, idToma, hora, medicamento, cajon, cuando, true);
     }
 
