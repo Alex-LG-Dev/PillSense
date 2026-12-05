@@ -111,8 +111,7 @@ public class PrincipalActivity extends AppCompatActivity {
         Button btnAvisos = findViewById(R.id.btnAvisos);
         if (btnAvisos != null) {
             btnAvisos.setOnClickListener(v ->
-                    android.widget.Toast.makeText(this, "Pantalla Avisos en construcción", android.widget.Toast.LENGTH_SHORT).show()
-            );
+                    startActivity(new Intent(this, AvisosActivity.class)));
         }
         // Si venimos de la notificación de toma olvidada, se enseña ese paciente
         String uidAviso = getIntent().getStringExtra(EXTRA_UID_PACIENTE);
