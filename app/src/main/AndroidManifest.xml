@@ -140,6 +140,10 @@
             android:name=".MisPacientesActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".AvisosActivity"
+            android:exported="false" />
+
         <!-- Saca la notificación cuando llega la hora de una toma -->
         <receiver
             android:name=".AlarmaTomaReceiver"

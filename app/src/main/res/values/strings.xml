@@ -124,4 +124,6 @@
     <string name="foto_hacer">Hacer foto</string>
     <string name="foto_galeria">Elegir de la galería</string>
     <string name="foto_sin_permiso">Sin permiso de cámara no se puede hacer la foto</string>
+
+    <string name="avisos_titulo">Avisos</string>
 </resources>

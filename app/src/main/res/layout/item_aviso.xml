@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una tarjeta de la pantalla Avisos -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/espacio_pequeno"
+    android:background="@drawable/bg_aviso"
+    android:orientation="vertical"
+    android:padding="@dimen/espacio_medio">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvTituloAviso"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="No se ha tomado"
+            android:textColor="@color/texto_principal"
+            android:textSize="@dimen/texto_normal"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvCuandoAviso"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Ayer 22:30"
+            android:textColor="@color/texto_principal"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvTextoAviso"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Simvastatina de las 22:00. El cajón 4 sigue cerrado."
+        android:textColor="@color/texto_principal"
+        android:textSize="@dimen/texto_pequeno" />
+</LinearLayout>
