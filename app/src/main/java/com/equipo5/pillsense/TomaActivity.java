@@ -1,18 +1,15 @@
 package com.equipo5.pillsense;
 
 import android.os.Bundle;
-import android.view.View;
 import android.widget.Button;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.RadioButton;
+import android.view.View;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.google.android.material.datepicker.CalendarConstraints;
-import com.google.android.material.datepicker.DateValidatorPointForward;
-import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.timepicker.MaterialTimePicker;
 import com.google.android.material.timepicker.TimeFormat;
@@ -22,15 +19,14 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
-import java.text.SimpleDateFormat;
+
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.TimeZone;
 
 /** Pantalla para crear una toma. Se guarda en tomas/{uid}/{id} de Realtime Database. */
 public class TomaActivity extends AppCompatActivity {
+
 
     public static final String EXTRA_ID = "idToma";
 
@@ -52,7 +48,6 @@ public class TomaActivity extends AppCompatActivity {
     // Horas en texto "HH:mm" (así se ordenan bien al compararlas)
     private String hora = "";
     private String horaLimite = "";
-    private String fechaFin = null; // formato "yyyy-MM-dd", null si no tiene fin
 
     // Id de la toma que se edita
     private String idEditando;
@@ -60,8 +55,6 @@ public class TomaActivity extends AppCompatActivity {
     private TextView tvMedicamento;
     private TextView tvHora;
     private TextView tvHoraLimite;
-    private TextView tvFechaFin;
-    private TextView btnQuitarFechaFin;
     private RadioGroup rgCajon;
     private Button btnGuardar;
 
@@ -90,8 +83,6 @@ public class TomaActivity extends AppCompatActivity {
         tvMedicamento = findViewById(R.id.tvMedicamentoToma);
         tvHora = findViewById(R.id.tvHoraToma);
         tvHoraLimite = findViewById(R.id.tvHoraLimiteToma);
-        tvFechaFin = findViewById(R.id.tvFechaFinToma);
-        btnQuitarFechaFin = findViewById(R.id.btnQuitarFechaFin);
         rgCajon = findViewById(R.id.rgCajonToma);
         btnGuardar = findViewById(R.id.btnGuardarToma);
         ponerTextosCajones();
@@ -105,10 +96,7 @@ public class TomaActivity extends AppCompatActivity {
         tvMedicamento.setOnClickListener(v -> elegirMedicamento());
         tvHora.setOnClickListener(v -> elegirHora(true));
         tvHoraLimite.setOnClickListener(v -> elegirHora(false));
-        tvFechaFin.setOnClickListener(v -> elegirFechaFin());
-        btnQuitarFechaFin.setOnClickListener(v -> actualizarVistaFechaFin(null));
         btnGuardar.setOnClickListener(v -> guardar());
-
         if (idEditando != null) {
             cargarToma();
 
@@ -176,7 +164,6 @@ public class TomaActivity extends AppCompatActivity {
                     horaLimite = toma.getHoraLimite();
                     tvHora.setText(hora);
                     tvHoraLimite.setText(horaLimite);
-                    actualizarVistaFechaFin(toma.getFechaFin());
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(this, R.string.toma_error_cargar, Toast.LENGTH_SHORT).show();
@@ -184,6 +171,11 @@ public class TomaActivity extends AppCompatActivity {
                 });
     }
 
+
+    /**
+     * Enseña la franja del cajón marcado y, si las horas no caben en ella,
+     * las cambia por el principio de la franja (y la hora límite, 1 hora después).
+     */
     /** Si las horas no caben en la franja del cajón marcado, las cambia por el principio de la franja. */
     private void ajustarAlCajon() {
         int cajon = cajonElegido();
@@ -194,6 +186,7 @@ public class TomaActivity extends AppCompatActivity {
         tvHora.setText(hora);
         tvHoraLimite.setText(horaLimite);
     }
+
 
     private void elegirHora(boolean esHora) {
         String actual = esHora ? hora : horaLimite;
@@ -215,6 +208,7 @@ public class TomaActivity extends AppCompatActivity {
             }
             if (esHora) {
                 hora = elegida;
+
             } else {
                 horaLimite = elegida;
             }
@@ -222,46 +216,6 @@ public class TomaActivity extends AppCompatActivity {
             tvHoraLimite.setText(horaLimite);
         });
         reloj.show(getSupportFragmentManager(), "reloj");
-    }
-
-    // ===== Fecha de fin =====
-
-    private void elegirFechaFin() {
-        CalendarConstraints constraints = new CalendarConstraints.Builder()
-                .setValidator(DateValidatorPointForward.now())
-                .build();
-
-        MaterialDatePicker<Long> calendario = MaterialDatePicker.Builder.datePicker()
-                .setTitleText("Selecciona la fecha de fin")
-                .setSelection(MaterialDatePicker.todayInUtcMilliseconds())
-                .setCalendarConstraints(constraints)
-                .build();
-
-        calendario.addOnPositiveButtonClickListener(seleccionUtc -> {
-            SimpleDateFormat sdfIso = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
-            sdfIso.setTimeZone(TimeZone.getTimeZone("UTC"));
-            String elegidaIso = sdfIso.format(new Date(seleccionUtc));
-            actualizarVistaFechaFin(elegidaIso);
-        });
-
-        calendario.show(getSupportFragmentManager(), "fecha_fin");
-    }
-
-    private void actualizarVistaFechaFin(String nuevaFechaIso) {
-        if (nuevaFechaIso == null || nuevaFechaIso.trim().isEmpty()) {
-            fechaFin = null;
-            tvFechaFin.setText("");
-            btnQuitarFechaFin.setVisibility(View.GONE);
-        } else {
-            fechaFin = nuevaFechaIso;
-            String[] partes = nuevaFechaIso.split("-");
-            if (partes.length == 3) {
-                tvFechaFin.setText("Hasta el " + partes[2] + "/" + partes[1] + "/" + partes[0]);
-            } else {
-                tvFechaFin.setText(nuevaFechaIso);
-            }
-            btnQuitarFechaFin.setVisibility(View.VISIBLE);
-        }
     }
 
     private void guardar() {
@@ -283,7 +237,7 @@ public class TomaActivity extends AppCompatActivity {
         // Si editamos usamos el mismo id (se sobrescribe); si es nueva, push() crea uno
         String id = (idEditando != null) ? idEditando : refTomas.push().getKey();
         Toma toma = new Toma(id, medicamentoElegido.getId(), medicamentoElegido.getNombre(),
-                cajon, hora, horaLimite, fechaFin);
+                cajon, hora, horaLimite);
 
         btnGuardar.setEnabled(false); // evita guardarla dos veces
         refTomas.child(id).setValue(toma)
@@ -297,7 +251,6 @@ public class TomaActivity extends AppCompatActivity {
                             Toast.LENGTH_LONG).show();
                 });
     }
-
     /** Pregunta antes de borrar, porque no se puede deshacer. */
     private void confirmarBorrado() {
         new MaterialAlertDialogBuilder(this)
@@ -329,6 +282,7 @@ public class TomaActivity extends AppCompatActivity {
         return h.compareTo(INICIO_FRANJA[cajon - 1]) >= 0
                 && h.compareTo(FIN_FRANJA[cajon - 1]) <= 0;
     }
+
 
     private void avisarFueraDeFranja(int cajon) {
         String nombre = getResources().getStringArray(R.array.franjas_cajon)[cajon - 1];

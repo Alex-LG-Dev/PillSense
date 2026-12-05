@@ -125,6 +125,7 @@ public class HoyFragment extends Fragment {
                     Log.e("HoyFragment", "Registros: " + error.getMessage());
                 }
             };
+
         }
 
         // Botón flotante: abre el formulario para crear una toma nueva
@@ -163,7 +164,6 @@ public class HoyFragment extends Fragment {
         Log.d("HoyFragment", "Escucha PARADA");
         super.onStop();
     }
-
     /** Pone la fecha de hoy en la cabecera, en automatico. */
     private void ponerFecha() {
         String fecha = new SimpleDateFormat("EEEE, d 'de' MMMM", Locale.forLanguageTag("es-ES"))
@@ -172,29 +172,18 @@ public class HoyFragment extends Fragment {
         tvFecha.setText(fecha.substring(0, 1).toUpperCase() + fecha.substring(1));
     }
 
+
+
+
     private void mostrarTomas(DataSnapshot datos) {
         if (getView() == null) return;
 
-        String fechaHoy = hoy();
+        // Pasamos las tomas de Firebase a una lista para el adapter
         List<Toma> tomas = new ArrayList<>();
-
         for (DataSnapshot hijo : datos.getChildren()) {
             Toma toma = hijo.getValue(Toma.class);
             if (toma == null) continue;
             toma.setId(hijo.getKey());   // la clave del nodo es el id de la toma
-
-            // T100: si tiene fechaFin y ya pasó (fechaHoy > fechaFin), se borra sola de "tomas"
-            // El historial en "registros/{uid}/{fecha}/{idToma}" permanece intacto
-            String fechaFin = toma.getFechaFin();
-            if (fechaFin != null && !fechaFin.trim().isEmpty()
-                    && fechaHoy.compareTo(fechaFin) > 0) {
-                if (refTomas != null && toma.getId() != null) {
-                    refTomas.child(toma.getId()).removeValue();
-                    AlarmasToma.cancelarPospuesta(requireContext(), toma.getId());
-                }
-                continue; // no se añade a la lista de hoy
-            }
-
             tomas.add(toma);
         }
 
