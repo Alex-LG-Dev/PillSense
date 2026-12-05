@@ -1,12 +1,18 @@
 package com.equipo5.pillsense;
 
 import android.os.Bundle;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -63,6 +69,9 @@ public class PastilleroFragment extends Fragment {
         btnHacerSonar.setOnClickListener(v ->
                 Toast.makeText(requireContext(), "Haciendo sonar el pastillero…", Toast.LENGTH_SHORT).show());
 
+        // T095: el cuidador escribe el código que sale en la pantalla del pastillero
+        view.findViewById(R.id.btnVincularPastillero).setOnClickListener(v -> pedirCodigoPastillero());
+
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
         if (usuario == null) return;
 
@@ -101,13 +110,52 @@ public class PastilleroFragment extends Fragment {
         super.onDestroyView();
     }
 
-    /** Solo repinta cuando ya han llegado las tomas Y los medicamentos. */
+    /**
+     * Ventanita para escribir el código de 6 números que sale en el pastillero (T095).
+     */
+    private void pedirCodigoPastillero() {
+        EditText etCodigo = new EditText(requireContext());
+        etCodigo.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etCodigo.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        etCodigo.setHint("123456");
+        etCodigo.setTextSize(28);
+        etCodigo.setGravity(Gravity.CENTER);
+
+        // Un poco de margen a los lados para que no quede pegado al borde
+        FrameLayout contenedor = new FrameLayout(requireContext());
+        int margen = Math.round(24 * getResources().getDisplayMetrics().density);
+        contenedor.setPadding(margen, 0, margen, 0);
+        contenedor.addView(etCodigo);
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Vincular pastillero")
+                .setMessage("Escribe el código de 6 números que sale en la pantalla del pastillero.")
+                .setView(contenedor)
+                .setPositiveButton("Vincular", (dialogo, cual) ->
+                        vincularPastillero(etCodigo.getText().toString()))
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    /**
+     * De momento solo enseña el código; en el paso 3 lo comprobará en Firebase.
+     */
+    private void vincularPastillero(String textoEscrito) {
+        Toast.makeText(requireContext(), "Código: " + textoEscrito, Toast.LENGTH_SHORT).show();
+    }
+
+
+    /**
+     * Solo repinta cuando ya han llegado las tomas Y los medicamentos.
+     */
     private void actualizarCajones() {
         if (ultimasTomas == null || ultimosMedicamentos == null) return;
         adaptador.setCajones(repartirEnCajones(ultimasTomas, ultimosMedicamentos));
     }
 
-    /** Los 4 cajones sin medicamentos. */
+    /**
+     * Los 4 cajones sin medicamentos.
+     */
     private List<Cajon> crearCajonesVacios() {
         List<Cajon> cajones = new ArrayList<>();
         for (int i = 0; i < MOMENTOS.length; i++) {
@@ -116,7 +164,9 @@ public class PastilleroFragment extends Fragment {
         return cajones;
     }
 
-    /** Mete en cada cajón los medicamentos de las tomas de ese cajón (sin repetir). */
+    /**
+     * Mete en cada cajón los medicamentos de las tomas de ese cajón (sin repetir).
+     */
     private List<Cajon> repartirEnCajones(DataSnapshot tomas, DataSnapshot medicamentos) {
         // 1. Medicamentos por id, para encontrar rápido la foto de cada toma
         Map<String, Medicamento> medPorId = new HashMap<>();

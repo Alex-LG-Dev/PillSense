@@ -161,5 +161,19 @@
             app:backgroundTint="@color/verde_menta"
             app:cornerRadius="16dp" />
 
+        <!-- 5. BOTÓN: vincular un pastillero con el código que sale en su pantalla (T095) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVincularPastillero"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginTop="12dp"
+            android:text="Vincular pastillero"
+            android:textAllCaps="false"
+            android:textColor="@color/azul_noche"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/verde_menta"
+            app:cornerRadius="16dp" />
+
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
