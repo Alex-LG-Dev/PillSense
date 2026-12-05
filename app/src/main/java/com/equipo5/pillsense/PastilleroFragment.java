@@ -1,12 +1,19 @@
 package com.equipo5.pillsense;
 
 import android.os.Bundle;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -41,6 +48,7 @@ public class PastilleroFragment extends Fragment {
     private DatabaseReference refTomas, refMedicamentos;
     private ValueEventListener escuchadorTomas, escuchadorMedicamentos;
     private DataSnapshot ultimasTomas, ultimosMedicamentos;
+    private TextView tvIdPastillero;
 
     public PastilleroFragment() {
         super(R.layout.fragment_pastillero);
@@ -62,6 +70,10 @@ public class PastilleroFragment extends Fragment {
         Button btnHacerSonar = view.findViewById(R.id.btnHacerSonar);
         btnHacerSonar.setOnClickListener(v ->
                 Toast.makeText(requireContext(), "Haciendo sonar el pastillero…", Toast.LENGTH_SHORT).show());
+
+        // T095: el cuidador escribe el código que sale en la pantalla del pastillero
+        view.findViewById(R.id.btnVincularPastillero).setOnClickListener(v -> pedirCodigoPastillero());
+        tvIdPastillero = view.findViewById(R.id.tvIdPastillero);   // ← NUEVO
 
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
         if (usuario == null) return;
@@ -87,6 +99,9 @@ public class PastilleroFragment extends Fragment {
         };
         refTomas.addValueEventListener(escuchadorTomas);
         refMedicamentos.addValueEventListener(escuchadorMedicamentos);
+
+        // T095: ID del pastillero vinculado (o "Sin pastillero vinculado")
+        cargarPastilleroVinculado();   // ← NUEVO
     }
 
     @Override
@@ -101,13 +116,111 @@ public class PastilleroFragment extends Fragment {
         super.onDestroyView();
     }
 
-    /** Solo repinta cuando ya han llegado las tomas Y los medicamentos. */
+    /**
+     * Ventanita para escribir el código de 6 números que sale en el pastillero (T095).
+     */
+    private void pedirCodigoPastillero() {
+        EditText etCodigo = new EditText(requireContext());
+        etCodigo.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etCodigo.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        etCodigo.setHint("123456");
+        etCodigo.setTextSize(28);
+        etCodigo.setGravity(Gravity.CENTER);
+
+        // Un poco de margen a los lados para que no quede pegado al borde
+        FrameLayout contenedor = new FrameLayout(requireContext());
+        int margen = Math.round(24 * getResources().getDisplayMetrics().density);
+        contenedor.setPadding(margen, 0, margen, 0);
+        contenedor.addView(etCodigo);
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Vincular pastillero")
+                .setMessage("Escribe el código de 6 números que sale en la pantalla del pastillero.")
+                .setView(contenedor)
+                .setPositiveButton("Vincular", (dialogo, cual) ->
+                        vincularPastillero(etCodigo.getText().toString()))
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    /**
+     * Busca el código en codigosPastillero. Si existe y no ha caducado, vincula ese
+     * pastillero al paciente que se está viendo (T095).
+     */
+    private void vincularPastillero(String textoEscrito) {
+        String codigo = textoEscrito.replace(" ", "").trim();
+        if (codigo.length() != 6) {
+            aviso("El código tiene que tener 6 números");
+            return;
+        }
+
+        String uidPaciente = PacienteActivo.uidDatos(requireContext());
+        if (uidPaciente == null) return;
+        DatabaseReference db = FirebaseDatabase.getInstance(DB_URL).getReference();
+
+        // ¿De qué pastillero es este código?
+        db.child("codigosPastillero").child(codigo).get().addOnSuccessListener(datos -> {
+            String pastilleroId = datos.child("pastilleroId").getValue(String.class);
+            Long expira = datos.child("expira").getValue(Long.class);
+
+            if (pastilleroId == null || expira == null) {
+                aviso("Ese código no existe. Revisa los números.");
+                return;
+            }
+            if (System.currentTimeMillis() > expira) {
+                aviso("Ese código ha caducado. Mira el nuevo en el pastillero.");
+                return;
+            }
+
+            // Guardamos todo a la vez: el pastillero sabe de quién es, el paciente sabe
+            // qué pastillero tiene, y el código se borra para que no se pueda reutilizar
+            Map<String, Object> cambios = new HashMap<>();
+            // Guardamos también el código: las reglas comprueban con él que es válido
+            Map<String, Object> vinculo = new HashMap<>();
+            vinculo.put("uid", uidPaciente);
+            vinculo.put("codigo", codigo);
+            cambios.put("vinculosPastillero/" + pastilleroId, vinculo);
+            cambios.put("usuarios/" + uidPaciente + "/pastillero", pastilleroId);
+            cambios.put("codigosPastillero/" + codigo, null);
+
+            db.updateChildren(cambios)
+                    .addOnSuccessListener(x -> {
+                        aviso("¡Pastillero vinculado!");
+                        cargarPastilleroVinculado();   // para que se vea el ID nuevo
+                    })
+                    .addOnFailureListener(e -> aviso("No se ha podido vincular: " + e.getMessage()));
+        }).addOnFailureListener(e -> aviso("No se ha podido leer el código: " + e.getMessage()));
+    }
+    /** Pone el ID del pastillero del paciente en la tarjeta, o "Sin pastillero vinculado". */
+    private void cargarPastilleroVinculado() {
+        String uidPaciente = PacienteActivo.uidDatos(requireContext());
+        if (uidPaciente == null) return;
+
+        FirebaseDatabase.getInstance(DB_URL).getReference("usuarios")
+                .child(uidPaciente).child("pastillero").get()
+                .addOnSuccessListener(datos -> {
+                    if (!isAdded()) return;
+                    String id = datos.getValue(String.class);
+                    tvIdPastillero.setText(id != null ? "ID: " + id : "Sin pastillero vinculado");
+                });
+    }
+
+    private void aviso(String texto) {
+        // isAdded(): por si el usuario ha cambiado de pestaña mientras llegaba la respuesta
+        if (isAdded()) Toast.makeText(requireContext(), texto, Toast.LENGTH_LONG).show();
+    }
+
+    /**
+     * Solo repinta cuando ya han llegado las tomas Y los medicamentos.
+     */
     private void actualizarCajones() {
         if (ultimasTomas == null || ultimosMedicamentos == null) return;
         adaptador.setCajones(repartirEnCajones(ultimasTomas, ultimosMedicamentos));
     }
 
-    /** Los 4 cajones sin medicamentos. */
+    /**
+     * Los 4 cajones sin medicamentos.
+     */
     private List<Cajon> crearCajonesVacios() {
         List<Cajon> cajones = new ArrayList<>();
         for (int i = 0; i < MOMENTOS.length; i++) {
@@ -116,7 +229,9 @@ public class PastilleroFragment extends Fragment {
         return cajones;
     }
 
-    /** Mete en cada cajón los medicamentos de las tomas de ese cajón (sin repetir). */
+    /**
+     * Mete en cada cajón los medicamentos de las tomas de ese cajón (sin repetir).
+     */
     private List<Cajon> repartirEnCajones(DataSnapshot tomas, DataSnapshot medicamentos) {
         // 1. Medicamentos por id, para encontrar rápido la foto de cada toma
         Map<String, Medicamento> medPorId = new HashMap<>();
