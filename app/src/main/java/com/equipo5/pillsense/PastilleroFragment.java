@@ -138,12 +138,55 @@ public class PastilleroFragment extends Fragment {
     }
 
     /**
-     * De momento solo enseña el código; en el paso 3 lo comprobará en Firebase.
+     * Busca el código en codigosPastillero. Si existe y no ha caducado, vincula ese
+     * pastillero al paciente que se está viendo (T095).
      */
     private void vincularPastillero(String textoEscrito) {
-        Toast.makeText(requireContext(), "Código: " + textoEscrito, Toast.LENGTH_SHORT).show();
+        String codigo = textoEscrito.replace(" ", "").trim();
+        if (codigo.length() != 6) {
+            aviso("El código tiene que tener 6 números");
+            return;
+        }
+
+        String uidPaciente = PacienteActivo.uidDatos(requireContext());
+        if (uidPaciente == null) return;
+        DatabaseReference db = FirebaseDatabase.getInstance(DB_URL).getReference();
+
+        // ¿De qué pastillero es este código?
+        db.child("codigosPastillero").child(codigo).get().addOnSuccessListener(datos -> {
+            String pastilleroId = datos.child("pastilleroId").getValue(String.class);
+            Long expira = datos.child("expira").getValue(Long.class);
+
+            if (pastilleroId == null || expira == null) {
+                aviso("Ese código no existe. Revisa los números.");
+                return;
+            }
+            if (System.currentTimeMillis() > expira) {
+                aviso("Ese código ha caducado. Mira el nuevo en el pastillero.");
+                return;
+            }
+
+            // Guardamos todo a la vez: el pastillero sabe de quién es, el paciente sabe
+            // qué pastillero tiene, y el código se borra para que no se pueda reutilizar
+            Map<String, Object> cambios = new HashMap<>();
+            // Guardamos también el código: las reglas comprueban con él que es válido
+            Map<String, Object> vinculo = new HashMap<>();
+            vinculo.put("uid", uidPaciente);
+            vinculo.put("codigo", codigo);
+            cambios.put("vinculosPastillero/" + pastilleroId, vinculo);
+            cambios.put("usuarios/" + uidPaciente + "/pastillero", pastilleroId);
+            cambios.put("codigosPastillero/" + codigo, null);
+
+            db.updateChildren(cambios)
+                    .addOnSuccessListener(x -> aviso("¡Pastillero vinculado!"))
+                    .addOnFailureListener(e -> aviso("No se ha podido vincular: " + e.getMessage()));
+        }).addOnFailureListener(e -> aviso("No se ha podido leer el código: " + e.getMessage()));
     }
 
+    private void aviso(String texto) {
+        // isAdded(): por si el usuario ha cambiado de pestaña mientras llegaba la respuesta
+        if (isAdded()) Toast.makeText(requireContext(), texto, Toast.LENGTH_LONG).show();
+    }
 
     /**
      * Solo repinta cuando ya han llegado las tomas Y los medicamentos.
