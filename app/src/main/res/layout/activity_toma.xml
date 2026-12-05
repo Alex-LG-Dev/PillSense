@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla para CREAR o EDITAR una toma (medicamento, cajón, hora y hora límite) -->
+<!-- Pantalla para CREAR o EDITAR una toma (medicamento, cajón, hora, hora límite y fecha de fin) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -172,6 +172,52 @@
                 android:text="@string/toma_hora_limite_ayuda"
                 android:textColor="@color/texto_secundario"
                 android:textSize="14sp" />
+
+            <!-- 3.5 FECHA DE FIN (opcional) -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_medio"
+                android:text="Fecha de fin (opcional)"
+                android:textColor="@color/texto_principal"
+                android:textSize="@dimen/texto_pequeno" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvFechaFinToma"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/altura_campo"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_campos"
+                    android:drawableEnd="@drawable/ic_chevron_derecha"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:hint="Sin fecha de fin (indefinida)"
+                    android:paddingHorizontal="@dimen/espacio_medio"
+                    android:textColor="@color/azul_noche"
+                    android:textColorHint="@color/gris_pizarra"
+                    android:textSize="@dimen/texto_normal" />
+
+                <TextView
+                    android:id="@+id/btnQuitarFechaFin"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/altura_campo"
+                    android:layout_marginStart="@dimen/espacio_pequeno"
+                    android:background="@drawable/bg_campos"
+                    android:gravity="center"
+                    android:paddingHorizontal="@dimen/espacio_medio"
+                    android:text="Quitar"
+                    android:textColor="@color/error_suave"
+                    android:textSize="@dimen/texto_pequeno"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <!-- 4. GUARDAR -->
             <com.google.android.material.button.MaterialButton
