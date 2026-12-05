@@ -9,25 +9,18 @@ public class Toma {
     private int cajon;
     private String hora;
     private String horaLimite;         // "09:00": a partir de aquí la toma cuenta como olvidada
-    private String fechaFin;           // "yyyy-MM-dd" opcional; null o "" si no caduca
 
     // Firebase necesita un constructor vacío para leer los datos
     public Toma() { }
 
     public Toma(String id, String idMedicamento, String nombreMedicamento,
                 int cajon, String hora, String horaLimite) {
-        this(id, idMedicamento, nombreMedicamento, cajon, hora, horaLimite, null);
-    }
-
-    public Toma(String id, String idMedicamento, String nombreMedicamento,
-                int cajon, String hora, String horaLimite, String fechaFin) {
         this.id = id;
         this.idMedicamento = idMedicamento;
         this.nombreMedicamento = nombreMedicamento;
         this.cajon = cajon;
         this.hora = hora;
         this.horaLimite = horaLimite;
-        this.fechaFin = fechaFin;
     }
 
     public String getId() { return id; }
@@ -47,7 +40,4 @@ public class Toma {
 
     public String getHoraLimite() { return horaLimite; }
     public void setHoraLimite(String horaLimite) { this.horaLimite = horaLimite; }
-
-    public String getFechaFin() { return fechaFin; }
-    public void setFechaFin(String fechaFin) { this.fechaFin = fechaFin; }
 }

@@ -2,6 +2,8 @@ package com.equipo5.pillsense;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
@@ -46,6 +48,18 @@ public class HoyFragment extends Fragment {
     private final Set<String> tomadasHoy = new HashSet<>();
     private DataSnapshot ultimasTomas;
 
+    // Comprueba cada 10 segundos si alguna toma ha llegado a su hora límite estando en pantalla
+    private final Handler relojHandler = new Handler(Looper.getMainLooper());
+    private final Runnable comprobadorCaducidad = new Runnable() {
+        @Override
+        public void run() {
+            if (ultimasTomas != null && isAdded()) {
+                mostrarTomas(ultimasTomas);
+            }
+            relojHandler.postDelayed(this, 10_000);
+        }
+    };
+
     private TomaAdapter adapter;
     private TextView tvSinTomas;
     private TextView tvFecha;
@@ -56,6 +70,10 @@ public class HoyFragment extends Fragment {
 
     private static String hoy() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+    }
+
+    private static String horaActual() {
+        return new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date());
     }
 
     @Override
@@ -148,11 +166,16 @@ public class HoyFragment extends Fragment {
                 .child(hoy());
         refRegistrosHoy.addValueEventListener(escuchadorRegistros);
 
+        // Arranca el comprobador en vivo de hora límite
+        relojHandler.post(comprobadorCaducidad);
+
         Log.d("HoyFragment", "Escucha ACTIVADA");
     }
 
     @Override
     public void onStop() {
+        relojHandler.removeCallbacks(comprobadorCaducidad);
+
         // Al salir de la pantalla: dejamos de escuchar
         if (refTomas != null) {
             refTomas.orderByChild("hora").removeEventListener(escuchador);
@@ -175,7 +198,8 @@ public class HoyFragment extends Fragment {
     private void mostrarTomas(DataSnapshot datos) {
         if (getView() == null) return;
 
-        String fechaHoy = hoy();
+        String ahora = horaActual();
+        String uidDatos = PacienteActivo.uidDatos(requireContext());
         List<Toma> tomas = new ArrayList<>();
 
         for (DataSnapshot hijo : datos.getChildren()) {
@@ -183,16 +207,36 @@ public class HoyFragment extends Fragment {
             if (toma == null) continue;
             toma.setId(hijo.getKey());   // la clave del nodo es el id de la toma
 
-            // T100: si tiene fechaFin y ya pasó (fechaHoy > fechaFin), se borra sola de "tomas"
-            // El historial en "registros/{uid}/{fecha}/{idToma}" permanece intacto
-            String fechaFin = toma.getFechaFin();
-            if (fechaFin != null && !fechaFin.trim().isEmpty()
-                    && fechaHoy.compareTo(fechaFin) > 0) {
-                if (refTomas != null && toma.getId() != null) {
-                    refTomas.child(toma.getId()).removeValue();
-                    AlarmasToma.cancelarPospuesta(requireContext(), toma.getId());
+            String horaLimite = toma.getHoraLimite();
+            // >= 0: en cuanto el reloj alcanza la hora límite (ej. 17:13 >= 17:13), caduca
+            if (horaLimite != null && horaLimite.length() == 5 && ahora.compareTo(horaLimite) >= 0) {
+                String idToma = toma.getId();
+                if (idToma != null && uidDatos != null) {
+                    DatabaseReference refReg = FirebaseDatabase.getInstance(DB_URL)
+                            .getReference("registros")
+                            .child(uidDatos)
+                            .child(hoy())
+                            .child(idToma);
+
+                    // Guardamos los metadatos de la toma en el registro para que Historial la reconstruya al borrarse
+                    Map<String, Object> datosRegistro = new HashMap<>();
+                    datosRegistro.put("nombreMedicamento", toma.getNombreMedicamento());
+                    datosRegistro.put("hora", toma.getHora());
+                    datosRegistro.put("horaLimite", toma.getHoraLimite());
+                    datosRegistro.put("cajon", toma.getCajon());
+                    if (!tomadasHoy.contains(idToma)) {
+                        datosRegistro.put("estado", "olvidada");
+                    }
+
+                    refReg.updateChildren(datosRegistro)
+                            .addOnSuccessListener(unused -> {
+                                if (refTomas != null) {
+                                    refTomas.child(idToma).removeValue();
+                                }
+                            });
+                    AlarmasToma.cancelarPospuesta(requireContext(), idToma);
                 }
-                continue; // no se añade a la lista de hoy
+                continue;
             }
 
             tomas.add(toma);
@@ -223,6 +267,10 @@ public class HoyFragment extends Fragment {
         Map<String, Object> registro = new HashMap<>();
         registro.put("estado", "tomada");
         registro.put("horaReal", new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()));
+        registro.put("nombreMedicamento", toma.getNombreMedicamento());
+        registro.put("hora", toma.getHora());
+        registro.put("horaLimite", toma.getHoraLimite());
+        registro.put("cajon", toma.getCajon());
 
         ref.setValue(registro)
                 .addOnSuccessListener(r -> {

@@ -28,8 +28,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
@@ -179,11 +181,14 @@ public class HistorialFragment extends Fragment {
             public void onDataChange(@NonNull DataSnapshot datos) {
                 if (!isAdded()) return;
                 tomasProgramadas.clear();
+                Set<String> idsActivos = new HashSet<>();
+
                 for (DataSnapshot hijo : datos.getChildren()) {
                     Toma toma = hijo.getValue(Toma.class);
                     if (toma != null) {
                         if (toma.getId() == null) toma.setId(hijo.getKey());
                         tomasProgramadas.add(toma);
+                        idsActivos.add(toma.getId());
                     }
                 }
 
@@ -196,6 +201,35 @@ public class HistorialFragment extends Fragment {
                             public void onDataChange(@NonNull DataSnapshot datosRegistros) {
                                 if (!isAdded()) return;
                                 registros = datosRegistros;
+
+                                // Reconstruir tomas caducadas/borradas que tengan registro en este rango
+                                Set<String> idsReconstruidos = new HashSet<>();
+                                for (DataSnapshot diaSnap : datosRegistros.getChildren()) {
+                                    for (DataSnapshot regSnap : diaSnap.getChildren()) {
+                                        String idToma = regSnap.getKey();
+                                        if (idToma == null || idsActivos.contains(idToma) || idsReconstruidos.contains(idToma)) {
+                                            continue;
+                                        }
+                                        String horaReg = regSnap.child("hora").getValue(String.class);
+                                        if (horaReg == null) continue;
+
+                                        String nombre = regSnap.child("nombreMedicamento").getValue(String.class);
+                                        String horaLim = regSnap.child("horaLimite").getValue(String.class);
+                                        Integer cajon = regSnap.child("cajon").getValue(Integer.class);
+
+                                        Toma historica = new Toma(
+                                                idToma,
+                                                null,
+                                                nombre != null ? nombre : "Medicamento",
+                                                cajon != null ? cajon : 0,
+                                                horaReg,
+                                                horaLim != null ? horaLim : horaReg
+                                        );
+                                        tomasProgramadas.add(historica);
+                                        idsReconstruidos.add(idToma);
+                                    }
+                                }
+
                                 mostrar();
                             }
 
@@ -385,6 +419,12 @@ public class HistorialFragment extends Fragment {
 
         DataSnapshot registro = registros.child(clave)
                 .child(toma.getId() == null ? "" : toma.getId());
+
+        // Si es una toma ya borrada/caducada (reconstruida desde registros), solo se muestra los días con registro
+        if (toma.getIdMedicamento() == null && !registro.exists()) {
+            return VACIA;
+        }
+
         boolean tomada = registro.exists()
                 && ESTADO_TOMADA.equals(registro.child("estado").getValue(String.class));
 
