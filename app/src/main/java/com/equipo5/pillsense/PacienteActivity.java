@@ -323,6 +323,8 @@ public class PacienteActivity extends AppCompatActivity {
 
         AlarmasToma.cancelarPospuesta(this, tomaActual.getId());
         NotificationManagerCompat.from(this).cancel(tomaActual.getId().hashCode());
+        //el pastillero también deje de avisar
+        AvisoTomaActivity.enviarOrdenPastillero("silenciar", tomaActual.getCajon());
 
         // Abrimos la pantalla "¡Muy bien!" con los datos de esta toma y de la siguiente
         Intent intent = new Intent(this, TomaRegistradaActivity.class);
