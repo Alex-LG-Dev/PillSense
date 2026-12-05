@@ -236,6 +236,19 @@
                 app:cornerRadius="16dp" />
         </LinearLayout>
 
+        <!-- EXPORTAR A PDF (T103): las tomas de las fechas y el estado elegidos -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExportarPdf"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:text="Exportar PDF"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            app:backgroundTint="@color/azul_pillsense"
+            app:cornerRadius="16dp" />
+
         <!-- 5. CABECERA DE LA TABLA: las horas. Se rellena desde el código,
              porque dependen de los medicamentos de cada usuario. -->
         <LinearLayout
