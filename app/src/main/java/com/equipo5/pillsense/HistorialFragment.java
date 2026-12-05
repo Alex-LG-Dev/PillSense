@@ -35,17 +35,10 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Pestaña "Historial" (T042).
+ * Pestaña "Historial" (T042 + T102).
  *
- * Mantiene la tabla del prototipo (un día por fila y una hora por columna) pero con
- * datos de verdad, y añade los filtros que pide la tarjeta: rango de fechas y estado.
- *
- * El filtro de fechas lo hace la base de datos. Los registros se guardan en
- * registros/{uid}/{fecha}/{idToma}, o sea que la fecha es la clave del nodo, así que se
- * piden con orderByKey().startAt(desde).endAt(hasta) y solo baja ese rango.
- *
- * El estado se resuelve al leer, porque en la base de datos solo quedan guardadas las
- * tomas marcadas como tomadas: si un día ya pasado no tiene registro, es una olvidada.
+ * Muestra la gráfica de evolución diaria (tomas hechas vs. olvidadas), los filtros
+ * por rango de fechas y estado, y la tabla detallada por horas.
  */
 public class HistorialFragment extends Fragment {
 
@@ -67,6 +60,7 @@ public class HistorialFragment extends Fragment {
     private final SimpleDateFormat formatoClave = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
     private final SimpleDateFormat formatoDiaSemana = new SimpleDateFormat("EEE", new Locale("es", "ES"));
     private final SimpleDateFormat formatoDiaMes = new SimpleDateFormat("d MMM", new Locale("es", "ES"));
+    private final SimpleDateFormat formatoDiaGrafica = new SimpleDateFormat("d/M", new Locale("es", "ES"));
     private final SimpleDateFormat formatoTituloDetalle =
             new SimpleDateFormat("EEEE d 'de' MMMM", new Locale("es", "ES"));
 
@@ -80,6 +74,8 @@ public class HistorialFragment extends Fragment {
     private LinearLayout cabeceraHoras, tabla;
     private TextView tvSinResultados, tvPeriodo, tvPorcentaje, tvTomasSemana, tvOlvidadas;
     private MaterialButton btnDesde, btnHasta, btnTodas, btnTomadas, btnOlvidadas;
+    private GraficaHistorialView graficaHistorial;
+    private View cardGraficaHistorial;
 
     public HistorialFragment() {
         super(R.layout.fragment_historial);
@@ -101,6 +97,8 @@ public class HistorialFragment extends Fragment {
         btnTodas = vista.findViewById(R.id.btnTodas);
         btnTomadas = vista.findViewById(R.id.btnTomadas);
         btnOlvidadas = vista.findViewById(R.id.btnOlvidadas);
+        graficaHistorial = vista.findViewById(R.id.graficaHistorial);
+        cardGraficaHistorial = vista.findViewById(R.id.cardGraficaHistorial);
 
         // Por defecto, la última semana contando hoy (como en el prototipo)
         long ahora = System.currentTimeMillis();
@@ -167,8 +165,6 @@ public class HistorialFragment extends Fragment {
 
     /** Pide los horarios y, con ellos, los registros del rango elegido. */
     private void cargar() {
-        // El mismo usuario que mira el resto de pestañas: el paciente elegido si eres
-        // cuidador, y si no el tuyo propio
         String uidDatos = PacienteActivo.uidDatos(requireContext());
         if (uidDatos == null) return;
 
@@ -273,8 +269,9 @@ public class HistorialFragment extends Fragment {
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         }
 
-        // Una fila por día del rango
+        // Una fila por día del rango + puntos de la gráfica
         tabla.removeAllViews();
+        List<GraficaHistorialView.PuntoDia> puntosGrafica = new ArrayList<>();
         Calendar dia = (Calendar) desde.clone();
         String claveHoy = formatoClave.format(new Date());
         String claveHasta = formatoClave.format(hasta.getTime());
@@ -282,19 +279,33 @@ public class HistorialFragment extends Fragment {
 
         int tomadas = 0, olvidadas = 0, total = 0, celdasPintadas = 0;
 
-        // Comparamos por la fecha en texto (aaaa-mm-dd), no por milisegundos:
-        // así el último día del rango nunca se queda fuera
         while (formatoClave.format(dia.getTime()).compareTo(claveHasta) <= 0) {
             String clave = formatoClave.format(dia.getTime());
             boolean esHoy = clave.equals(claveHoy);
 
-            // El resumen se cuenta toma a toma, no celda a celda: si dos pastillas
-            // coinciden a la misma hora, las dos cuentan aunque compartan casilla
+            int hechasDia = 0;
+            int olvidadasDia = 0;
+
             for (Toma toma : tomasProgramadas) {
                 int estado = estadoDeToma(toma, clave, esHoy);
-                if (estado == TOMADA || estado == TARDE) { tomadas++; total++; }
-                else if (estado == OLVIDADA) { olvidadas++; total++; }
+                if (estado == TOMADA || estado == TARDE) {
+                    tomadas++;
+                    total++;
+                    hechasDia++;
+                } else if (estado == OLVIDADA) {
+                    olvidadas++;
+                    total++;
+                    olvidadasDia++;
+                }
             }
+
+            // Añadimos el punto del día a la gráfica respetando el filtro de fechas (y estado)
+            String etiquetaDia = rangoCorto
+                    ? formatoDiaSemana.format(dia.getTime())
+                    : formatoDiaGrafica.format(dia.getTime());
+            int hechasGrafica = (filtroEstado == OLVIDADAS) ? 0 : hechasDia;
+            int olvidadasGrafica = (filtroEstado == TOMADAS) ? 0 : olvidadasDia;
+            puntosGrafica.add(new GraficaHistorialView.PuntoDia(etiquetaDia, hechasGrafica, olvidadasGrafica));
 
             LinearLayout fila = new LinearLayout(requireContext());
             fila.setOrientation(LinearLayout.HORIZONTAL);
@@ -324,9 +335,6 @@ public class HistorialFragment extends Fragment {
                     if (estado != VACIA) celdasPintadas++;
                 }
 
-                // Tocando la casilla se ve qué pastillas tocaban a esa hora y cómo fue cada
-                // una. Hace falta porque si dos pastillas coinciden a la misma hora comparten
-                // casilla y el icono solo puede enseñar una de las dos.
                 if (estado != VACIA) {
                     final Date fechaCelda = dia.getTime();
                     final String claveCelda = clave;
@@ -335,13 +343,18 @@ public class HistorialFragment extends Fragment {
                     celda.setOnClickListener(v ->
                             mostrarDetalle(fechaCelda, claveCelda, horaCelda, hoyCelda));
                 }
-                // Alto fijo para que la casilla se pueda tocar con el dedo sin apuntar
                 fila.addView(celda, new LinearLayout.LayoutParams(0,
                         Math.round(40 * densidad), 1));
             }
 
             tabla.addView(fila);
             dia.add(Calendar.DAY_OF_MONTH, 1);
+        }
+
+        // Actualiza la gráfica diaria
+        if (graficaHistorial != null && cardGraficaHistorial != null) {
+            cardGraficaHistorial.setVisibility(puntosGrafica.isEmpty() ? View.GONE : View.VISIBLE);
+            graficaHistorial.setDatos(puntosGrafica);
         }
 
         // Resumen: se calcula con todo el rango, no con lo que deja ver el filtro
@@ -413,8 +426,6 @@ public class HistorialFragment extends Fragment {
      * Devuelve VACIA si ese día la toma todavía no existía.
      */
     private int estadoDeToma(Toma toma, String clave, boolean esHoy) {
-        // Un día que todavía no ha llegado no puede estar olvidado: se deja en blanco
-        // y no cuenta para el resumen
         if (clave.compareTo(formatoClave.format(new Date())) > 0) return VACIA;
 
         DataSnapshot registro = registros.child(clave)
@@ -428,8 +439,6 @@ public class HistorialFragment extends Fragment {
         boolean tomada = registro.exists()
                 && ESTADO_TOMADA.equals(registro.child("estado").getValue(String.class));
 
-        // Si hay registro de ese día, se enseña siempre. Si no lo hay, una toma
-        // no puede salir olvidada en días en los que todavía no existía.
         if (!registro.exists()) {
             String creada = fechaDeCreacion(toma.getId());
             if (creada != null && clave.compareTo(creada) < 0) return VACIA;
@@ -445,11 +454,6 @@ public class HistorialFragment extends Fragment {
 
     /**
      * El día en que se creó la toma, sacado de su identificador.
-     *
-     * Las claves que genera Firebase con push() empiezan por 8 caracteres que llevan
-     * codificada la hora exacta en que se crearon, así que se puede saber desde cuándo
-     * existe una toma sin guardar ningún campo más. Devuelve null si el id no es de ese
-     * tipo (por ejemplo si alguien lo creó a mano desde la consola).
      */
     private String fechaDeCreacion(String id) {
         if (id == null || id.length() < 8 || !id.startsWith("-")) return null;
@@ -461,7 +465,6 @@ public class HistorialFragment extends Fragment {
             if (valor < 0) return null;
             milis = milis * 64 + valor;
         }
-        // Una fecha razonable: si sale algo absurdo, mejor no filtrar nada
         if (milis < 1_000_000_000_000L || milis > System.currentTimeMillis() + 86_400_000L) {
             return null;
         }
@@ -510,10 +513,6 @@ public class HistorialFragment extends Fragment {
         }
     }
 
-    /**
-     * Deja la fecha a las 00:00. Así "desde" y "hasta" se pueden restar y comparar
-     * sin que la hora del día cuele o deje fuera el último día del rango.
-     */
     private static void aMedianoche(Calendar cuando) {
         cuando.set(Calendar.HOUR_OF_DAY, 0);
         cuando.set(Calendar.MINUTE, 0);
@@ -530,7 +529,6 @@ public class HistorialFragment extends Fragment {
     private String textoPeriodo() {
         SimpleDateFormat soloDia = new SimpleDateFormat("d", new Locale("es", "ES"));
         SimpleDateFormat diaYMes = new SimpleDateFormat("d 'de' MMMM", new Locale("es", "ES"));
-        // Si el rango cruza de mes, hay que decir el mes también en la primera fecha
         boolean mismoMes = desde.get(Calendar.MONTH) == hasta.get(Calendar.MONTH)
                 && desde.get(Calendar.YEAR) == hasta.get(Calendar.YEAR);
         String rango = (mismoMes ? soloDia.format(desde.getTime()) : diaYMes.format(desde.getTime()))
