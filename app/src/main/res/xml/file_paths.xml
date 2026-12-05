@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carpetas que el FileProvider puede compartir con otras Apps (T103).
+     Solo la carpeta de los PDF del historial, dentro de la caché de la App. -->
+<paths>
+    <cache-path
+        name="historial_pdf"
+        path="historial_pdf/" />
+</paths>

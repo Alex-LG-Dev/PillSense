@@ -144,6 +144,18 @@
             android:name=".AvisosActivity"
             android:exported="false" />
 
+        <!-- Compartir el PDF del historial (T103). Solo da acceso a la carpeta
+             historial_pdf de la caché, y únicamente a la App que elija el usuario -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Saca la notificación cuando llega la hora de una toma -->
         <receiver
             android:name=".AlarmaTomaReceiver"

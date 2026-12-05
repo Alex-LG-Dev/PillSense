@@ -71,6 +71,13 @@ public class HistorialFragment extends Fragment {
     private final List<Toma> tomasProgramadas = new ArrayList<>();
     private DataSnapshot registros;
 
+    // T103: cada consulta lleva un número. Solo vale la última; las respuestas que llegan
+    // tarde de consultas anteriores se ignoran. Se guarda para qué paciente y fechas se
+    // completó, y así el PDF solo se hace con datos que cuadran con lo que se ve.
+    private int consultaActual = 0, consultaCompletada = -1;
+    private String uidCargado, desdeCargado, hastaCargado;
+    private final ExportadorHistorialPdf exportador = new ExportadorHistorialPdf(this);
+
     private LinearLayout cabeceraHoras, tabla;
     private TextView tvSinResultados, tvPeriodo, tvPorcentaje, tvTomasSemana, tvOlvidadas;
     private MaterialButton btnDesde, btnHasta, btnTodas, btnTomadas, btnOlvidadas;
@@ -113,6 +120,7 @@ public class HistorialFragment extends Fragment {
         btnTodas.setOnClickListener(v -> cambiarFiltro(TODAS));
         btnTomadas.setOnClickListener(v -> cambiarFiltro(TOMADAS));
         btnOlvidadas.setOnClickListener(v -> cambiarFiltro(OLVIDADAS));
+        vista.findViewById(R.id.btnExportarPdf).setOnClickListener(v -> exportarPdf());
 
         pintarBotones();
         cargar();
@@ -167,6 +175,9 @@ public class HistorialFragment extends Fragment {
     private void cargar() {
         String uidDatos = PacienteActivo.uidDatos(requireContext());
         if (uidDatos == null) return;
+        final int consulta = ++consultaActual;
+        final String claveDesde = formatoClave.format(desde.getTime());
+        final String claveHasta = formatoClave.format(hasta.getTime());
 
         FirebaseDatabase bd = FirebaseDatabase.getInstance(DB_URL);
         DatabaseReference refTomas = bd.getReference("tomas").child(uidDatos);
@@ -175,7 +186,7 @@ public class HistorialFragment extends Fragment {
         refTomas.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot datos) {
-                if (!isAdded()) return;
+                if (!isAdded() || consulta != consultaActual) return;
                 tomasProgramadas.clear();
                 Set<String> idsActivos = new HashSet<>();
 
@@ -190,12 +201,12 @@ public class HistorialFragment extends Fragment {
 
                 // Aquí está el filtro por fechas: la clave de cada hijo es la fecha
                 refRegistros.orderByKey()
-                        .startAt(formatoClave.format(desde.getTime()))
-                        .endAt(formatoClave.format(hasta.getTime()))
+                        .startAt(claveDesde)
+                        .endAt(claveHasta)
                         .addListenerForSingleValueEvent(new ValueEventListener() {
                             @Override
                             public void onDataChange(@NonNull DataSnapshot datosRegistros) {
-                                if (!isAdded()) return;
+                                if (!isAdded() || consulta != consultaActual) return;
                                 registros = datosRegistros;
 
                                 // Reconstruir tomas caducadas/borradas que tengan registro en este rango
@@ -226,6 +237,10 @@ public class HistorialFragment extends Fragment {
                                     }
                                 }
 
+                                consultaCompletada = consulta;
+                                uidCargado = uidDatos;
+                                desdeCargado = claveDesde;
+                                hastaCargado = claveHasta;
                                 mostrar();
                             }
 
@@ -303,9 +318,7 @@ public class HistorialFragment extends Fragment {
             String etiquetaDia = rangoCorto
                     ? formatoDiaSemana.format(dia.getTime())
                     : formatoDiaGrafica.format(dia.getTime());
-            int hechasGrafica = (filtroEstado == OLVIDADAS) ? 0 : hechasDia;
-            int olvidadasGrafica = (filtroEstado == TOMADAS) ? 0 : olvidadasDia;
-            puntosGrafica.add(new GraficaHistorialView.PuntoDia(etiquetaDia, hechasGrafica, olvidadasGrafica));
+            puntosGrafica.add(puntoDeGrafica(etiquetaDia, hechasDia, olvidadasDia));
 
             LinearLayout fila = new LinearLayout(requireContext());
             fila.setOrientation(LinearLayout.HORIZONTAL);
@@ -408,6 +421,118 @@ public class HistorialFragment extends Fragment {
             case OLVIDADA:  return "Olvidada";
             default:        return "";
         }
+    }
+
+    // ------------------------------------------------------------- exportar a PDF (T103)
+
+    /**
+     * Hace una foto fija de lo que se está viendo (paciente, fechas, filtro y tomas) y se
+     * la pasa al exportador. Solo si los datos cargados son los del paciente y las fechas
+     * que hay ahora mismo en pantalla.
+     */
+    private void exportarPdf() {
+        String uidAhora = PacienteActivo.uidDatos(requireContext());
+        String claveDesde = formatoClave.format(desde.getTime());
+        String claveHasta = formatoClave.format(hasta.getTime());
+
+        if (claveDesde.compareTo(claveHasta) > 0) {
+            exportador.avisar("El rango de fechas no es válido");
+            return;
+        }
+        boolean datosAlDia = registros != null
+                && consultaCompletada == consultaActual
+                && uidAhora != null && uidAhora.equals(uidCargado)
+                && claveDesde.equals(desdeCargado) && claveHasta.equals(hastaCargado);
+        if (!datosAlDia) {
+            exportador.avisar("Los datos de estas fechas aún no se han cargado. Inténtalo en unos segundos");
+            return;
+        }
+
+        // Resumen, gráfica y tabla salen del mismo recorrido y de los mismos datos
+        int tomadas = 0, olvidadas = 0, total = 0;
+        List<GraficaHistorialView.PuntoDia> puntos = new ArrayList<>();
+        List<GeneradorPdfHistorial.Fila> filas = new ArrayList<>();
+
+        List<Toma> ordenadas = new ArrayList<>(tomasProgramadas);
+        ordenadas.sort((a, b) -> {
+            String ha = a.getHora() == null ? "" : a.getHora();
+            String hb = b.getHora() == null ? "" : b.getHora();
+            if (!ha.equals(hb)) return ha.compareTo(hb);
+            String na = a.getNombreMedicamento() == null ? "" : a.getNombreMedicamento();
+            String nb = b.getNombreMedicamento() == null ? "" : b.getNombreMedicamento();
+            return na.compareToIgnoreCase(nb);
+        });
+
+        Locale es = new Locale("es", "ES");
+        SimpleDateFormat fechaFila = new SimpleDateFormat("EEE dd/MM/yyyy", es);
+        // Etiqueta del día en la gráfica del PDF: "lun 30/11" (se pinta en dos líneas)
+        SimpleDateFormat fechaGrafica = new SimpleDateFormat("EEE d/M", es);
+        Calendar dia = (Calendar) desde.clone();
+        String claveHoy = formatoClave.format(new Date());
+
+        while (formatoClave.format(dia.getTime()).compareTo(claveHasta) <= 0) {
+            String clave = formatoClave.format(dia.getTime());
+            int hechasDia = 0, olvidadasDia = 0;
+
+            for (Toma toma : ordenadas) {
+                int estado = estadoDeToma(toma, clave, clave.equals(claveHoy));
+
+                // Mismo recuento que mostrar(): el resumen es de todo el rango, sin filtro
+                if (estado == TOMADA || estado == TARDE) { tomadas++; total++; hechasDia++; }
+                else if (estado == OLVIDADA) { olvidadas++; total++; olvidadasDia++; }
+
+                if (!seVeConElFiltro(estado)) continue;   // también descarta VACIA
+
+                String horaReal = registros.child(clave)
+                        .child(toma.getId() == null ? "" : toma.getId())
+                        .child("horaReal").getValue(String.class);
+                int tipo = estado == TOMADA ? GeneradorPdfHistorial.Fila.TOMADA
+                        : estado == TARDE ? GeneradorPdfHistorial.Fila.TARDE
+                        : estado == OLVIDADA ? GeneradorPdfHistorial.Fila.OLVIDADA
+                        : GeneradorPdfHistorial.Fila.PENDIENTE;
+
+                filas.add(new GeneradorPdfHistorial.Fila(
+                        fechaFila.format(dia.getTime()),
+                        toma.getHora(),
+                        toma.getNombreMedicamento() == null ? "Sin nombre" : toma.getNombreMedicamento(),
+                        toma.getCajon() > 0 ? String.valueOf(toma.getCajon()) : null,
+                        nombreDelEstado(estado),
+                        horaReal,
+                        tipo));
+            }
+
+            // El punto del día con la misma regla que la gráfica de la pantalla (T102)
+            puntos.add(puntoDeGrafica(fechaGrafica.format(dia.getTime()), hechasDia, olvidadasDia));
+            dia.add(Calendar.DAY_OF_MONTH, 1);
+        }
+
+        if (filas.isEmpty()) {
+            exportador.avisar("No hay tomas en estas fechas para exportar");
+            return;
+        }
+
+        SimpleDateFormat fechaLarga = new SimpleDateFormat("d 'de' MMMM 'de' yyyy", es);
+        String periodo = "Del " + fechaLarga.format(desde.getTime())
+                + " al " + fechaLarga.format(hasta.getTime());
+        String filtro = filtroEstado == TOMADAS ? "Tomadas"
+                : filtroEstado == OLVIDADAS ? "Olvidadas" : "Todas";
+        String generado = new SimpleDateFormat("dd/MM/yyyy HH:mm", es).format(new Date());
+
+        exportador.exportar(new GeneradorPdfHistorial.Datos(uidCargado,
+                ExportadorHistorialPdf.nombrePaciente(requireContext()),
+                claveDesde, claveHasta, periodo, filtro, generado,
+                tomadas, olvidadas, total, puntos, filas));
+    }
+
+    /**
+     * Punto de la gráfica de un día (T102) con el filtro de estado aplicado: con "Tomadas"
+     * no se cuentan las olvidadas y con "Olvidadas" no se cuentan las hechas.
+     * Lo usan la gráfica de la pantalla y la del PDF (T103), para que digan lo mismo.
+     */
+    private GraficaHistorialView.PuntoDia puntoDeGrafica(String etiqueta, int hechasDia, int olvidadasDia) {
+        int hechas = (filtroEstado == OLVIDADAS) ? 0 : hechasDia;
+        int olvidadas = (filtroEstado == TOMADAS) ? 0 : olvidadasDia;
+        return new GraficaHistorialView.PuntoDia(etiqueta, hechas, olvidadas);
     }
 
     /** Estado de la celda de un día y una hora. Si hay varias tomas a esa hora, manda la peor. */
