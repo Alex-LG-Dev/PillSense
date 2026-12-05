@@ -59,6 +59,15 @@
             android:text="Ya tomada"
             android:textColor="@color/texto_secundario"
             android:textSize="13sp" />
+        <!-- T099: temperatura y humedad del cajón -->
+        <TextView
+            android:id="@+id/tvSensores"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="🌡 --  💧 --"
+            android:textColor="@color/texto_principal"
+            android:textSize="14sp" />
 
         <!-- Fotos de los medicamentos de este cajón  -->
         <HorizontalScrollView
