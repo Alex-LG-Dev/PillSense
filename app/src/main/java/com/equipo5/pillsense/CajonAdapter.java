@@ -31,6 +31,7 @@ public class CajonAdapter extends RecyclerView.Adapter<CajonAdapter.CajonViewHol
     private DataSnapshot sensores;
 
 
+
     /** Cambia los cajones que se muestran y repinta la lista. */
     public void setCajones(List<Cajon> nuevos) {
         cajones.clear();

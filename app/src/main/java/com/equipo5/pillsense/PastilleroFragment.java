@@ -49,6 +49,9 @@ public class PastilleroFragment extends Fragment {
     private ValueEventListener escuchadorTomas, escuchadorMedicamentos;
     private DataSnapshot ultimasTomas, ultimosMedicamentos;
     private TextView tvIdPastillero;
+    // T099: temperatura y humedad de los cajones
+    private DatabaseReference refIdPastillero, refSensores;
+    private ValueEventListener escuchadorIdPastillero, escuchadorSensores;
 
     public PastilleroFragment() {
         super(R.layout.fragment_pastillero);
@@ -103,7 +106,9 @@ public class PastilleroFragment extends Fragment {
         refMedicamentos.addValueEventListener(escuchadorMedicamentos);
 
         // T095: ID del pastillero vinculado (o "Sin pastillero vinculado")
-        cargarPastilleroVinculado();   // ← NUEVO
+        cargarPastilleroVinculado();
+        // T099: temperatura y humedad de cada cajón
+        escucharSensores();
     }
 
     @Override
@@ -115,6 +120,11 @@ public class PastilleroFragment extends Fragment {
         if (refMedicamentos != null && escuchadorMedicamentos != null) {
             refMedicamentos.removeEventListener(escuchadorMedicamentos);
         }
+        // T099
+        if (refIdPastillero != null && escuchadorIdPastillero != null) {
+            refIdPastillero.removeEventListener(escuchadorIdPastillero);
+        }
+        dejarDeEscucharSensores();
         super.onDestroyView();
     }
 
@@ -205,6 +215,47 @@ public class PastilleroFragment extends Fragment {
                     String id = datos.getValue(String.class);
                     tvIdPastillero.setText(id != null ? "ID: " + id : "Sin pastillero vinculado");
                 });
+    }
+    /**
+     * T099: mira qué pastillero tiene el paciente (usuarios/{uid}/pastillero)
+     * y escucha pastillerero-cajones. Si se vincula otro pastillero,
+     * deja de escuchar el viejo y pasa al nuevo.
+     */
+    private void escucharSensores() {
+        String uidPaciente = PacienteActivo.uidDatos(requireContext());
+        if (uidPaciente == null) return;
+        FirebaseDatabase db = FirebaseDatabase.getInstance(DB_URL);
+
+        // Salta al empezar y cada vez que cambia una lectura
+        escuchadorSensores = new EscuchadorFirebase() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot datos) {
+                adaptador.setSensores(datos);
+            }
+        };
+
+        refIdPastillero = db.getReference("usuarios").child(uidPaciente).child("pastillero");
+        escuchadorIdPastillero = new EscuchadorFirebase() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot datos) {
+                dejarDeEscucharSensores();
+                String id = datos.getValue(String.class);
+                if (id == null) {               // paciente sin pastillero vinculado
+                    adaptador.setSensores(null);
+                    return;
+                }
+                refSensores = db.getReference("pastilleros").child(id).child("cajones");
+                refSensores.addValueEventListener(escuchadorSensores);
+            }
+        };
+        refIdPastillero.addValueEventListener(escuchadorIdPastillero);
+    }
+
+    private void dejarDeEscucharSensores() {
+        if (refSensores != null && escuchadorSensores != null) {
+            refSensores.removeEventListener(escuchadorSensores);
+        }
+        refSensores = null;
     }
 
     private void aviso(String texto) {
