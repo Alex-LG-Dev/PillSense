@@ -130,7 +130,7 @@
         android:layout_marginTop="12dp"
         android:layout_marginBottom="24dp"
         android:letterSpacing="0"
-        android:text="Avísame en 10 minutos"
+        android:text="Avísame en 5 minutos"
         android:textAllCaps="false"
         android:textColor="@color/white"
         android:textSize="20sp"

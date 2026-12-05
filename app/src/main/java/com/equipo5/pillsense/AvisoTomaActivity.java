@@ -37,6 +37,11 @@ public class AvisoTomaActivity extends AppCompatActivity {
 
     private static final String[] FRANJAS = {"Mañana", "Mediodía", "Tarde", "Noche"};
 
+    // true = pospone 10 s para probar; false = 5 minutos (uso real).
+    // Tiene que ir igual que MODO_PRUEBA del M5Stack para que vuelvan a sonar a la vez
+    private static final boolean MODO_PRUEBA = true;
+    private static final int SEGUNDOS_POSPONER = MODO_PRUEBA ? 10 : 5 * 60;
+
     private static final String DB_URL =
             "https://pillsense-d14cb-default-rtdb.europe-west1.firebasedatabase.app/";
 
@@ -116,7 +121,7 @@ public class AvisoTomaActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> Toast.makeText(this,
                         "No se ha podido guardar. Inténtalo otra vez", Toast.LENGTH_LONG).show());
 
-        // Ya está tomada: fuera el aviso de "10 minutos" y la notificación que haya en pantalla
+        // Ya está tomada: fuera el aviso de " 5 minutos" y la notificación que haya en pantalla
         AlarmasToma.cancelarPospuesta(this, idToma);
         NotificationManagerCompat.from(this).cancel(idToma.hashCode());
 
@@ -129,9 +134,10 @@ public class AvisoTomaActivity extends AppCompatActivity {
     }
 
     private void recordarLuego() {
-        AlarmasToma.posponer(this, idToma, hora, medicamento, cajon, 10);
+        AlarmasToma.posponer(this, idToma, hora, medicamento, cajon, SEGUNDOS_POSPONER);
         NotificationManagerCompat.from(this).cancel(idToma.hashCode());
-        Toast.makeText(this, "Te avisaremos en 10 minutos", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, MODO_PRUEBA ? "Te avisaremos en 10 segundos"
+                : "Te avisaremos en 5 minutos", Toast.LENGTH_LONG).show();
         finish();
     }
 }
