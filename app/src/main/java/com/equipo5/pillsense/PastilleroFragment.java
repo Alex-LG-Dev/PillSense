@@ -66,11 +66,13 @@ public class PastilleroFragment extends Fragment {
         // Mientras llegan los datos de Firebase se ven los 4 cajones vacíos
         adaptador.setCajones(crearCajonesVacios());
 
-        // De momento el botón solo avisa; cuando conectemos con el pastillero enviará la orden
+        // T098: hace sonar el pastillero del paciente (alarma de prueba, como el botón B del M5Stack)
         Button btnHacerSonar = view.findViewById(R.id.btnHacerSonar);
-        btnHacerSonar.setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Haciendo sonar el pastillero…", Toast.LENGTH_SHORT).show());
-
+        btnHacerSonar.setOnClickListener(v -> {
+            AvisoTomaActivity.enviarOrdenPastillero(
+                    PacienteActivo.uidDatos(requireContext()), "probar", 0);
+            Toast.makeText(requireContext(), "Haciendo sonar el pastillero…", Toast.LENGTH_SHORT).show();
+        });
         // T095: el cuidador escribe el código que sale en la pantalla del pastillero
         view.findViewById(R.id.btnVincularPastillero).setOnClickListener(v -> pedirCodigoPastillero());
         tvIdPastillero = view.findViewById(R.id.tvIdPastillero);   // ← NUEVO
