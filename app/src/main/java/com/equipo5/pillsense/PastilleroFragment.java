@@ -8,6 +8,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -47,6 +48,7 @@ public class PastilleroFragment extends Fragment {
     private DatabaseReference refTomas, refMedicamentos;
     private ValueEventListener escuchadorTomas, escuchadorMedicamentos;
     private DataSnapshot ultimasTomas, ultimosMedicamentos;
+    private TextView tvIdPastillero;
 
     public PastilleroFragment() {
         super(R.layout.fragment_pastillero);
@@ -71,6 +73,7 @@ public class PastilleroFragment extends Fragment {
 
         // T095: el cuidador escribe el código que sale en la pantalla del pastillero
         view.findViewById(R.id.btnVincularPastillero).setOnClickListener(v -> pedirCodigoPastillero());
+        tvIdPastillero = view.findViewById(R.id.tvIdPastillero);   // ← NUEVO
 
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
         if (usuario == null) return;
@@ -96,6 +99,9 @@ public class PastilleroFragment extends Fragment {
         };
         refTomas.addValueEventListener(escuchadorTomas);
         refMedicamentos.addValueEventListener(escuchadorMedicamentos);
+
+        // T095: ID del pastillero vinculado (o "Sin pastillero vinculado")
+        cargarPastilleroVinculado();   // ← NUEVO
     }
 
     @Override
@@ -178,9 +184,25 @@ public class PastilleroFragment extends Fragment {
             cambios.put("codigosPastillero/" + codigo, null);
 
             db.updateChildren(cambios)
-                    .addOnSuccessListener(x -> aviso("¡Pastillero vinculado!"))
+                    .addOnSuccessListener(x -> {
+                        aviso("¡Pastillero vinculado!");
+                        cargarPastilleroVinculado();   // para que se vea el ID nuevo
+                    })
                     .addOnFailureListener(e -> aviso("No se ha podido vincular: " + e.getMessage()));
         }).addOnFailureListener(e -> aviso("No se ha podido leer el código: " + e.getMessage()));
+    }
+    /** Pone el ID del pastillero del paciente en la tarjeta, o "Sin pastillero vinculado". */
+    private void cargarPastilleroVinculado() {
+        String uidPaciente = PacienteActivo.uidDatos(requireContext());
+        if (uidPaciente == null) return;
+
+        FirebaseDatabase.getInstance(DB_URL).getReference("usuarios")
+                .child(uidPaciente).child("pastillero").get()
+                .addOnSuccessListener(datos -> {
+                    if (!isAdded()) return;
+                    String id = datos.getValue(String.class);
+                    tvIdPastillero.setText(id != null ? "ID: " + id : "Sin pastillero vinculado");
+                });
     }
 
     private void aviso(String texto) {
