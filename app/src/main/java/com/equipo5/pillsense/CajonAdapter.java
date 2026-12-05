@@ -14,9 +14,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.android.material.shape.ShapeAppearanceModel;
+import com.google.firebase.database.DataSnapshot;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 
 public class CajonAdapter extends RecyclerView.Adapter<CajonAdapter.CajonViewHolder> {
@@ -25,11 +27,20 @@ public class CajonAdapter extends RecyclerView.Adapter<CajonAdapter.CajonViewHol
     private static final int SEPARACION_DP = 8;     // espacio entre fotos
 
     private final List<Cajon> cajones = new ArrayList<>();
+    // T099: lecturas de los sensores; null hasta que lleguen
+    private DataSnapshot sensores;
+
+
 
     /** Cambia los cajones que se muestran y repinta la lista. */
     public void setCajones(List<Cajon> nuevos) {
         cajones.clear();
         cajones.addAll(nuevos);
+        notifyDataSetChanged();
+    }
+    /** T099: guarda las lecturas de temperatura y humedad y repinta las tarjetas. */
+    public void setSensores(DataSnapshot nuevos) {
+        sensores = nuevos;
         notifyDataSetChanged();
     }
 
@@ -51,6 +62,7 @@ public class CajonAdapter extends RecyclerView.Adapter<CajonAdapter.CajonViewHol
         holder.tvEstado.setText(total == 0 ? "Vacío"
                 : total == 1 ? "1 medicamento"
                   : total + " medicamentos");
+        holder.tvSensores.setText(textoSensores(cajon.getNumero()));
 
         // Una foto pequeña por cada medicamento del cajón
         holder.llFotos.removeAllViews();
@@ -62,6 +74,19 @@ public class CajonAdapter extends RecyclerView.Adapter<CajonAdapter.CajonViewHol
     @Override
     public int getItemCount() {
         return cajones.size();
+    }
+
+    private String textoSensores(int numero) {
+        if (sensores == null) return "🌡 --  💧 --";
+        DataSnapshot lectura = sensores.child(String.valueOf(numero));
+        Double temperatura = lectura.child("temperatura").getValue(Double.class);
+        Double humedad = lectura.child("humedad").getValue(Double.class);
+
+        String t = temperatura != null
+                ? String.format(Locale.forLanguageTag("es-ES"), "%.1f °C", temperatura)
+                : "--";
+        String h = humedad != null ? Math.round(humedad) + " %" : "--";
+        return "🌡 " + t + "  💧 " + h;
     }
 
     /** Crea la foto redondeada de un medicamento (o el icono de pastilla si no tiene foto). */
@@ -97,7 +122,7 @@ public class CajonAdapter extends RecyclerView.Adapter<CajonAdapter.CajonViewHol
 
     /** Guarda las vistas de una tarjeta para no buscarlas cada vez. */
     static class CajonViewHolder extends RecyclerView.ViewHolder {
-        final TextView tvNumero, tvMomento, tvEstado;
+        final TextView tvNumero, tvMomento, tvEstado, tvSensores;
         final LinearLayout llFotos;
 
         CajonViewHolder(@NonNull View vista) {
@@ -106,6 +131,7 @@ public class CajonAdapter extends RecyclerView.Adapter<CajonAdapter.CajonViewHol
             tvMomento = vista.findViewById(R.id.tvMomento);
             tvEstado = vista.findViewById(R.id.tvEstadoCajon);
             llFotos = vista.findViewById(R.id.llFotosMedicamentos);
+            tvSensores = vista.findViewById(R.id.tvSensores);
         }
     }
 }
