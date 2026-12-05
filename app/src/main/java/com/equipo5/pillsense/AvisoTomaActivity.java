@@ -145,20 +145,27 @@ public class AvisoTomaActivity extends AppCompatActivity {
         finish();
     }
 
-    //  Avisa al pastillero (M5Stack) de lo que se ha pulsado en el aviso.
-    // La pasarela lo lee y lo manda por MQTT a pillsense
+    // T115: el paciente manda la orden a su propio pastillero
+    // (desde el aviso y desde la pantalla principal del paciente).
     // orden: "posponer" (Avísame en 5 minutos) o "silenciar" (Ya me la he tomado)
     static void enviarOrdenPastillero(String orden, int cajon) {
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
         if (usuario == null) return;
+        enviarOrdenPastillero(usuario.getUid(), orden, cajon);
+    }
+
+    // T098: manda la orden al pastillero de un paciente concreto (el cuidador usa el uid de su paciente).
+    // La pasarela la lee de ordenesPastillero/{uid} y la manda por MQTT a pillsense
+    static void enviarOrdenPastillero(String uidPaciente, String orden, int cajon) {
+        if (uidPaciente == null) return;
 
         Map<String, Object> datos = new HashMap<>();
         datos.put("orden", orden);
-        datos.put("cajon", cajon);                     // para que el M5Stack compruebe que es la toma que suena
+        datos.put("cajon", cajon);                     // para que el M5Stack compruebe que es la toma que suena (0 = prueba)
         datos.put("momento", ServerValue.TIMESTAMP);   // hora del servidor, para descartar órdenes viejas
 
         FirebaseDatabase.getInstance(DB_URL)
-                .getReference("ordenesPastillero").child(usuario.getUid())
+                .getReference("ordenesPastillero").child(uidPaciente)
                 .setValue(datos)
                 .addOnSuccessListener(v -> android.util.Log.d("PillSenseOrden", "Orden enviada: " + orden))
                 .addOnFailureListener(e -> android.util.Log.e("PillSenseOrden", "No se pudo enviar la orden: " + e.getMessage()));
