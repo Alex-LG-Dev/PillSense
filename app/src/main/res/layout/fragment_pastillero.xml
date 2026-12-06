@@ -21,7 +21,7 @@
             android:textSize="24sp"
             android:textStyle="bold" />
 
-        <!-- 2. TARJETA DEL DISPOSITIVO: nombre, estado, WiFi y última conexión -->
+        <!-- 2. TARJETA DEL DISPOSITIVO: nombre, estado y última conexión -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -65,49 +65,26 @@
                             android:textSize="13sp" />
                     </LinearLayout>
 
-                    <!-- Etiqueta verde "Conectado" -->
+                    <!-- T097: estado de conexión. Empieza en "Sin datos" y lo cambia PastilleroFragment -->
                     <TextView
                         android:id="@+id/tvConexion"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_chip_estado"
+                        android:backgroundTint="@color/gris_pizarra"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="6dp"
-                        android:text="●  Conectado"
-                        android:textColor="@color/azul_noche"
+                        android:text="●  Sin datos"
+                        android:textColor="@color/white"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Señal WiFi -->
+                <!-- Última conexión (T097: sin "Señal WiFi", no hay medida real de RSSI) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Señal WiFi"
-                        android:textColor="@color/texto_secundario"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Buena"
-                        android:textColor="@color/texto_principal"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- Última conexión -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -119,9 +96,10 @@
                         android:textSize="14sp" />
 
                     <TextView
+                        android:id="@+id/tvUltimaConexion"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Hace 12 segundos"
+                        android:text="Sin datos"
                         android:textColor="@color/texto_principal"
                         android:textSize="14sp"
                         android:textStyle="bold" />

@@ -1,0 +1,265 @@
+{
+  "rules": {
+
+    // ============================================================
+    // ADMINISTRADORES
+    // Si tu uid está en "admins" con valor true, puedes leer y
+    // escribir TODO desde la app. Como está arriba del todo, el
+    // permiso vale para toda la base de datos.
+    // Para probar como usuario normal, usar cuentas que NO sean admin.
+    // ============================================================
+    ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+    ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+
+    // ============================================================
+    // PASARELA (Raspberry): es "el pastillero" para la base de datos.
+    // Entra con el uid 'pasarela-pillsense' (databaseAuthVariableOverride
+    // en Pasarela.java), así que cumple estas reglas como cualquier
+    // usuario: solo puede leer lo que necesita y solo puede escribir en
+    // registros, pastilleros (cajones), avisosOlvidadas y codigosPastillero.
+    // Nadie puede iniciar sesión en la App con ese uid.
+    // ============================================================
+
+    // ============================================================
+    // USUARIOS:
+    // Cada usuario solo puede ver y cambiar SU PROPIA ficha
+    // (nombre, rol, correo, teléfono, sus pacientes, su código...).
+    // ============================================================
+    "usuarios": {
+      "$uid": {
+        // La pasarela lee la ficha (nombre, cuidadores y sus fcmTokens)
+        // para mandar los avisos de toma olvidada.
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'pasarela-pillsense')",
+        ".write": "auth != null && auth.uid === $uid",
+
+        // El NOMBRE lo puede leer cualquiera con sesión iniciada.
+        // Hace falta para que el cuidador vea cómo se llama el
+        // paciente al vincularlo con su código.
+        "nombre": {
+          ".read": "auth != null"
+        },
+
+        // CUIDADORES del paciente:
+        // Un cuidador solo puede:
+        //  - quitarse, o
+        //  - añadirse, si guarda el CÓDIGO del paciente y ese código,
+        //    en "codigos", es de este paciente.
+        // Así nadie se vincula sin que el paciente le haya dado su código.
+        "cuidadores": {
+          "$cuidadorUid": {
+            ".write": "auth != null && auth.uid === $cuidadorUid && (!newData.exists() || (newData.child('codigo').isString() && root.child('codigos').child(newData.child('codigo').val()).val() === $uid))"
+          }
+        },
+
+        // PASTILLERO del paciente (T095): ID del pastillero vinculado.
+        //  - Leer y cambiar: el paciente (ya lo tiene por $uid) y sus cuidadores.
+        //  - Solo se puede poner un pastillero que esté vinculado a ESTE paciente.
+        "pastillero": {
+          ".read": "auth != null && root.child('usuarios').child($uid).child('cuidadores').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('usuarios').child($uid).child('cuidadores').child(auth.uid).exists()",
+          ".validate": "newData.isString() && newData.parent().parent().parent().child('vinculosPastillero').child(newData.val()).child('uid').val() === $uid"
+        },
+
+        // TOKENS DE AVISOS (FCM): los guarda la App del propio usuario.
+        // La pasarela solo puede BORRAR los de móviles que ya no existen.
+        "fcmTokens": {
+          "$token": {
+            ".write": "auth != null && auth.uid === 'pasarela-pillsense' && !newData.exists()"
+          }
+        }
+      }
+    },
+
+    // ============================================================
+    // CÓDIGOS DE VINCULACIÓN:
+    //  - Leer: cualquiera con sesión (el cuidador busca de quién es).
+    //  - Crear: solo un código que apunte a TU PROPIO uid, y solo si
+    //    está libre o ya era tuyo (nadie puede quitarle el código a otro).
+    // ============================================================
+    "codigos": {
+      "$codigo": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)"
+      }
+    },
+
+    // ============================================================
+    // DATOS DE CADA PACIENTE: tomas, medicamentos y registros
+    // Los pueden ver y cambiar:
+    //  - el propio paciente, y
+    //  - sus cuidadores vinculados
+    // ============================================================
+
+    // Tomas (horarios de las pastillas)
+    "tomas": {
+      // La pasarela lee las tomas de todos para mandar los horarios (solo leer).
+      ".read": "auth != null && auth.uid === 'pasarela-pillsense'",
+      "$uidPaciente": {
+        // Indice para la consulta ordenada por hora que hace la app.
+        ".indexOn": ["hora"],
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())"
+      }
+    },
+
+    // Medicamentos:
+    "medicamentos": {
+      "$uidPaciente": {
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())"
+      }
+    },
+
+    // Registros: también la pasarela, que marca la toma como tomada
+    // cuando se abre el cajón.
+    "registros": {
+      "$uidPaciente": {
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || auth.uid === 'pasarela-pillsense')",
+        ".write": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || auth.uid === 'pasarela-pillsense')"
+      }
+    },
+
+    // ============================================================
+    // CÓDIGOS DEL PASTILLERO (T095): el código de 6 números que sale
+    // en la pantalla del pastillero.
+    //  - Leer: cualquiera con sesión (para saber de qué pastillero es).
+    //  - Crear: solo la pasarela (el pastillero), con pastilleroId y expira.
+    //  - Borrar desde la App: solo al vincular, en el mismo guardado que
+    //    crea el vínculo con ese código.
+    // ============================================================
+    "codigosPastillero": {
+      "$codigo": {
+        ".read": "auth != null",
+        ".write": "auth != null && (auth.uid === 'pasarela-pillsense' || (data.exists() && !newData.exists() && newData.parent().parent().child('vinculosPastillero').child(data.child('pastilleroId').val()).child('codigo').val() === $codigo))",
+        ".validate": "$codigo.matches(/^[0-9]{6}$/) && newData.hasChildren(['pastilleroId', 'expira'])",
+        "pastilleroId": { ".validate": "newData.isString()" },
+        "expira":       { ".validate": "newData.isNumber()" },
+        "$otro":        { ".validate": false }
+      }
+    },
+
+    // ============================================================
+    // VÍNCULOS DEL PASTILLERO (T095): de qué paciente es cada pastillero.
+    //  - Leer: el paciente y sus cuidadores.
+    //  - Crear: el paciente o un cuidador suyo, solo con un código que
+    //    exista, sea de ESE pastillero, no haya caducado y se borre en
+    //    el mismo guardado (así no se puede reutilizar).
+    // ============================================================
+    "vinculosPastillero": {
+      "$pastilleroId": {
+        ".read": "auth != null && (auth.uid === 'pasarela-pillsense' || data.child('uid').val() === auth.uid || root.child('usuarios').child(data.child('uid').val()).child('cuidadores').child(auth.uid).exists())",
+                ".write": "auth != null && ((auth.uid === 'pasarela-pillsense' && !newData.exists()) || (newData.exists() && (newData.child('uid').val() === auth.uid || root.child('usuarios').child(newData.child('uid').val()).child('cuidadores').child(auth.uid).exists()) && root.child('codigosPastillero').child(newData.child('codigo').val()).child('pastilleroId').val() === $pastilleroId && root.child('codigosPastillero').child(newData.child('codigo').val()).child('expira').val() > now && !newData.parent().parent().child('codigosPastillero').child(newData.child('codigo').val()).exists()))",
+        ".validate": "newData.hasChildren(['uid', 'codigo'])",
+        "uid":    { ".validate": "newData.isString()" },
+        "codigo": { ".validate": "newData.isString()" },
+        "$otro":  { ".validate": false }
+      }
+    },
+
+    // ============================================================
+    // PASTILLEROS: lecturas de los sensores de cada cajón
+    //  - Leer: el paciente y sus cuidadores (para verlo en la app).
+    //  - Escribir: SOLO el pastillero (la pasarela). Ni el paciente ni
+    //    los cuidadores pueden meter o cambiar lecturas.
+    //  - Se comprueba que los datos tengan sentido (números, cajón 1-4...).
+    //  - T097: "estado/{uidPaciente}" = conexión del pastillero. Aquí la
+    //    clave de arriba es el ID del pastillero; el acceso se comprueba
+    //    con vinculosPastillero (solo el paciente vinculado AHORA).
+    // ============================================================
+    "pastilleros": {
+      "$uidPaciente": {
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())",
+        ".write": "auth != null && auth.uid === 'pasarela-pillsense'",
+
+        "cajones": {
+          "$cajon": {
+            // Solo existen los cajones del 1 al 4
+            ".validate": "$cajon.matches(/^[1-4]$/)",
+
+            "temperatura": { ".validate": "newData.isNumber()" },
+            "humedad":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "peso":        { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "actualizado": { ".validate": "newData.isString()" },
+            "$otro":       { ".validate": false }
+          }
+        },
+
+        // T097: estado/{uidPaciente} = { uid, estado, revisado, momento?, hasta? }
+        //  - Leer: la pasarela, y el paciente vinculado ahora y sus cuidadores.
+        //    No depende del contenido: el listener no se cancela al vincular.
+        //  - Escribir: solo la pasarela (por el .write de arriba) y solo en
+        //    el paciente que está ahora en vinculosPastillero.
+        "estado": {
+          "$uidEstado": {
+            ".read": "auth != null && (auth.uid === 'pasarela-pillsense' || (root.child('vinculosPastillero').child($uidPaciente).child('uid').val() === $uidEstado && (auth.uid === $uidEstado || root.child('usuarios').child($uidEstado).child('cuidadores').child(auth.uid).exists())))",
+            ".validate": "$uidEstado === root.child('vinculosPastillero').child($uidPaciente).child('uid').val() && newData.hasChildren(['uid', 'estado', 'revisado']) && newData.child('uid').val() === $uidEstado",
+            "uid":      { ".validate": "newData.isString() && newData.val() === $uidEstado" },
+            "estado":   { ".validate": "newData.isString() && newData.val().matches(/^(conectado|desconectado|durmiendo)$/)" },
+            "revisado": { ".validate": "newData.isNumber() && newData.parent().child('uid').val() === $uidEstado && $uidEstado === root.child('vinculosPastillero').child($uidPaciente).child('uid').val()" },
+            "momento":  { ".validate": "newData.isNumber()" },
+            "hasta":    { ".validate": "newData.isNumber()" },
+            "$otro":    { ".validate": false }
+          }
+        },
+
+        "$otro": { ".validate": false }
+      }
+    },
+
+    // ============================================================
+    // AVISOS DE TOMAS OLVIDADAS
+    //   avisosOlvidadas/{paciente}/{fecha}/{idToma}/{token} = momento
+    // Los escribe y lee la pasarela para no mandar dos veces el mismo
+    // aviso. Los pueden leer el paciente y sus cuidadores; nadie más
+    // puede escribirlos.
+    // ============================================================
+    "avisosOlvidadas": {
+      "$uidPaciente": {
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || auth.uid === 'pasarela-pillsense')",
+        ".write": "auth != null && auth.uid === 'pasarela-pillsense'"
+      }
+    },
+
+        // ============================================================
+    // HISTORIAL DE AVISOS (T091)
+    //   avisos/{paciente}/{id} = { tipo, texto, momento }
+    //  - Leer: el paciente y sus cuidadores (pantalla Avisos).
+    //  - Escribir: solo la pasarela.
+    // ============================================================
+    "avisos": {
+      "$uidPaciente": {
+        ".indexOn": ["momento"],
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())",
+        ".write": "auth != null && auth.uid === 'pasarela-pillsense'",
+        "$idAviso": {
+          ".validate": "newData.hasChildren(['tipo', 'texto', 'momento'])",
+          "tipo":    { ".validate": "newData.isString()" },
+          "texto":   { ".validate": "newData.isString()" },
+          "momento": { ".validate": "newData.isNumber()" },
+          "$otro":   { ".validate": false }
+        }
+      }
+    },
+    // ============================================================
+    // ÓRDENES PARA EL PASTILLERO (T115 y T098)
+    //  - posponer / silenciar: solo el paciente, desde su aviso (T115).
+    //  - probar: el paciente o sus cuidadores vinculados, con el
+    //    botón "Hacer sonar el pastillero" (T098). Va con cajón 0.
+    //  - La pasarela la puede leer y borrar (cuando ya la ha mandado).
+    // ============================================================
+       "ordenesPastillero": {
+      ".read": "auth != null && auth.uid === 'pasarela-pillsense'",
+      "$uidPaciente": {
+        ".read": "auth != null && (auth.uid === $uidPaciente || auth.uid === 'pasarela-pillsense')",
+        ".write": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || (auth.uid === 'pasarela-pillsense' && !newData.exists()))",
+        ".validate": "newData.hasChildren(['orden', 'cajon', 'momento'])",
+
+        "orden":   { ".validate": "newData.val() === 'probar' || (auth.uid === $uidPaciente && (newData.val() === 'posponer' || newData.val() === 'silenciar'))" },
+        "cajon":   { ".validate": "newData.isNumber() && ((newData.parent().child('orden').val() === 'probar' && newData.val() === 0) || (newData.parent().child('orden').val() !== 'probar' && newData.val() >= 1 && newData.val() <= 4))" },
+        "momento": { ".validate": "newData.val() === now" },
+        "$otro":   { ".validate": false }
+      }
+    }
+
+  }
+}
