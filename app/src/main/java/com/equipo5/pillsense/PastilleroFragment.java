@@ -1,5 +1,6 @@
 package com.equipo5.pillsense;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -14,6 +15,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -26,10 +28,13 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -52,6 +57,21 @@ public class PastilleroFragment extends Fragment {
     // T099: temperatura y humedad de los cajones
     private DatabaseReference refIdPastillero, refSensores;
     private ValueEventListener escuchadorIdPastillero, escuchadorSensores;
+    // T097: estado de conexión del pastillero (pastilleros/{id}/estado)
+    private TextView tvConexion, tvUltimaConexion;
+    private DatabaseReference refEstado, refDesfase;
+    private ValueEventListener escuchadorEstado, escuchadorDesfase;
+    private DataSnapshot ultimoEstado;
+    private long desfaseServidor = 0;   // hora del servidor - hora del móvil
+    // Se repinta cada 30 s: si la pasarela deja de confirmar el estado, pasa a "Sin datos"
+    private final Runnable repintarConexion = new Runnable() {
+        @Override
+        public void run() {
+            pintarConexion();
+            View vista = getView();
+            if (vista != null) vista.postDelayed(this, 30_000);
+        }
+    };
 
     public PastilleroFragment() {
         super(R.layout.fragment_pastillero);
@@ -79,6 +99,9 @@ public class PastilleroFragment extends Fragment {
         // T095: el cuidador escribe el código que sale en la pantalla del pastillero
         view.findViewById(R.id.btnVincularPastillero).setOnClickListener(v -> pedirCodigoPastillero());
         tvIdPastillero = view.findViewById(R.id.tvIdPastillero);   // ← NUEVO
+        tvConexion = view.findViewById(R.id.tvConexion);             // T097
+        tvUltimaConexion = view.findViewById(R.id.tvUltimaConexion);
+        pintarConexion();
 
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
         if (usuario == null) return;
@@ -109,6 +132,18 @@ public class PastilleroFragment extends Fragment {
         cargarPastilleroVinculado();
         // T099: temperatura y humedad de cada cajón
         escucharSensores();
+        // T097: hora del servidor, para saber si el estado está al día aunque el reloj del móvil vaya mal
+        refDesfase = db.getReference(".info/serverTimeOffset");
+        escuchadorDesfase = new EscuchadorFirebase() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot datos) {
+                Object valor = datos.getValue();
+                desfaseServidor = valor instanceof Number ? ((Number) valor).longValue() : 0;
+                pintarConexion();
+            }
+        };
+        refDesfase.addValueEventListener(escuchadorDesfase);
+        view.postDelayed(repintarConexion, 30_000);
     }
 
     @Override
@@ -125,6 +160,12 @@ public class PastilleroFragment extends Fragment {
             refIdPastillero.removeEventListener(escuchadorIdPastillero);
         }
         dejarDeEscucharSensores();
+        // T097
+        if (refDesfase != null && escuchadorDesfase != null) {
+            refDesfase.removeEventListener(escuchadorDesfase);
+        }
+        View vista = getView();
+        if (vista != null) vista.removeCallbacks(repintarConexion);
         super.onDestroyView();
     }
 
@@ -246,6 +287,23 @@ public class PastilleroFragment extends Fragment {
                 }
                 refSensores = db.getReference("pastilleros").child(id).child("cajones");
                 refSensores.addValueEventListener(escuchadorSensores);
+                // T097: estado de conexión del mismo pastillero, solo el de ESTE paciente
+                refEstado = db.getReference("pastilleros").child(id).child("estado").child(uidPaciente);
+                refEstado.addValueEventListener(escuchadorEstado);
+            }
+        };
+        escuchadorEstado = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot datos) {
+                ultimoEstado = datos;
+                pintarConexion();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                // Sin permiso (p. ej. el pastillero se ha vinculado a otro paciente): "Sin datos"
+                ultimoEstado = null;
+                pintarConexion();
             }
         };
         refIdPastillero.addValueEventListener(escuchadorIdPastillero);
@@ -256,6 +314,48 @@ public class PastilleroFragment extends Fragment {
             refSensores.removeEventListener(escuchadorSensores);
         }
         refSensores = null;
+        // T097: también el estado de conexión del pastillero anterior
+        if (refEstado != null && escuchadorEstado != null) {
+            refEstado.removeEventListener(escuchadorEstado);
+        }
+        refEstado = null;
+        ultimoEstado = null;
+        pintarConexion();
+    }
+
+    /** T097: pinta "Conectado / Desconectado / En reposo / Sin datos" y la última conexión. */
+    private void pintarConexion() {
+        if (tvConexion == null || !isAdded()) return;
+        DataSnapshot estado = ultimoEstado;
+        Long momento = estado != null ? estado.child("momento").getValue(Long.class) : null;
+        EstadoConexion.Tipo tipo = EstadoConexion.calcular(
+                estado != null ? estado.child("estado").getValue(String.class) : null,
+                estado != null ? estado.child("uid").getValue(String.class) : null,
+                PacienteActivo.uidDatos(requireContext()),
+                estado != null ? estado.child("revisado").getValue(Long.class) : null,
+                System.currentTimeMillis() + desfaseServidor);
+
+        int fondo = R.color.gris_pizarra, letra = R.color.white;
+        if (tipo == EstadoConexion.Tipo.CONECTADO) {
+            fondo = R.color.verde_menta;
+            letra = R.color.azul_noche;
+        } else if (tipo == EstadoConexion.Tipo.DESCONECTADO) {
+            fondo = R.color.error_suave;
+        }
+        tvConexion.setText(EstadoConexion.texto(tipo));
+        tvConexion.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), fondo)));
+        tvConexion.setTextColor(ContextCompat.getColor(requireContext(), letra));
+
+        if (tipo == EstadoConexion.Tipo.CONECTADO) {
+            tvUltimaConexion.setText("Ahora");
+        } else if (tipo == EstadoConexion.Tipo.SIN_DATOS) {
+            tvUltimaConexion.setText("Sin datos");
+        } else if (momento == null) {
+            tvUltimaConexion.setText("Desconocida");   // la pasarela no sabe cuándo se cortó
+        } else {
+            tvUltimaConexion.setText(new SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+                    .format(new Date(momento)));
+        }
     }
 
     private void aviso(String texto) {

@@ -37,6 +37,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -54,6 +55,7 @@ import java.util.concurrent.ScheduledExecutorService;
 // 3) Cuando cambian las tomas en la App, manda los horarios a la base por MQTT (T066).
 // 4) Avisa de las tomas olvidadas al móvil de los cuidadores con FCM (T071).
 // 5) Guarda cada aviso en avisos/{uid} para el historial de la App (T091).
+// 6) Vigila si el pastillero está conectado (MQTT Last Will) y avisa a los cuidadores (T097).
 public class Pasarela {
 
     private static final String BROKER = "tcp://localhost:1883";
@@ -81,7 +83,16 @@ public class Pasarela {
 
     // ---------- T095: vinculación del pastillero ----------
     // ID fijo de este pastillero (más adelante será la MAC del ESP32)
-    private static final String PASTILLERO_ID = "pastillero_prueba";
+    // Para pruebas se puede usar otro: java -Dpastillero.id=pastillero_t097 -jar pasarela.jar
+    private static final String PASTILLERO_ID = System.getProperty("pastillero.id", "pastillero_prueba");
+    // Solo para pruebas (-Dpasarela.soloVinculado=true): trabaja únicamente con el paciente
+    // vinculado, para no mandar avisos ni escribir datos de los demás. Por defecto, todos.
+    private static final boolean SOLO_VINCULADO = Boolean.getBoolean("pasarela.soloVinculado");
+
+    /** true si, en modo prueba, este paciente no es el vinculado (o aún no hay ninguno). */
+    private static boolean fueraDePrueba(String uid) {
+        return SOLO_VINCULADO && (uidVinculado == null || !uidVinculado.equals(uid));
+    }
     // Aquí se guarda el uid del paciente vinculado, para no vincular cada vez que arranca
     private static final String ARCHIVO_VINCULO = "vinculo.txt";
     private static final int MINUTOS_VALIDEZ = 5;
@@ -93,10 +104,37 @@ public class Pasarela {
     private static ValueEventListener escuchadorVinculo;
     private static ScheduledExecutorService relojCodigo;
 
+    // ---------- T097: estado de conexión del pastillero ----------
+    // El M5Stack publica aquí (retenido) "conectado" al conectarse y "durmiendo:SEGUNDOS" antes de
+    // un reposo programado (T080). Su Last Will, también retenido, es "desconectado": Mosquitto lo
+    // publica solo si la conexión se corta sin DISCONNECT (keepalive de 30 s -> como mucho ~45 s).
+    // Va con el ID del pastillero y no con el uid: el M5Stack lo conoce aunque aún no esté vinculado.
+    private static final String TEMA_ESTADO = "pillsense/" + PASTILLERO_ID + "/estado";
+    private static final String CONECTADO = "conectado";
+    private static final String DESCONECTADO = "desconectado";
+    private static final String DURMIENDO = "durmiendo";
+    private static final String SIN_CONEXION = "sin_conexion";   // mismo tipo que Aviso.SIN_CONEXION de la App
+    // Si el M5Stack no se ha vuelto a conectar 60 s después de la hora a la que tenía que despertar, es un corte
+    private static final long MARGEN_SUENO_MS = 60_000;
+    // Si el M5Stack no dice cuánto va a dormir, se supone este máximo
+    private static final long SUENO_POR_DEFECTO_S = 15 * 60;
+    private static final long SUENO_MAXIMO_S = 24 * 60 * 60;
+    private static final Object candadoEstado = new Object();
+    // Último texto recibido en TEMA_ESTADO, para aplicarlo cuando se vincule un paciente
+    private static String ultimoMensajeEstado = null;
+    // Estado conocido y de qué paciente es (se recupera de Firebase al arrancar)
+    private static String uidEstado = null;
+    private static String estadoActual = null;
+    private static long durmiendoHasta = 0;
+    // Corte que todavía hay que avisar y tokens que ya tienen el aviso (no se repite el mismo corte)
+    private static String corteActual = null;
+    private static Set<String> tokensAvisadosCorte = ConcurrentHashMap.newKeySet();
+
     public static void main(String[] args) throws Exception {
         // Con locale turco "HIGH".toLowerCase() da "hıgh" y FCM rechaza la prioridad
         Locale.setDefault(Locale.ROOT);
         conectarFirebase();
+        cargarEstadoGuardado();   // T097: antes de MQTT, para comparar con el mensaje retenido
         conectarMqtt();
         comprobarVinculo();   // T095
         escucharHorarios();
@@ -106,6 +144,9 @@ public class Pasarela {
         // Cada minuto mira si ha cambiado el día para mandar los horarios con la fecha nueva
         Executors.newSingleThreadScheduledExecutor()
                 .scheduleAtFixedRate(Pasarela::reenviarSiCambiaElDia, 60, 60, TimeUnit.SECONDS);
+        // T097: cada 30 s revisa los reposos vencidos, reintenta avisos y confirma que la pasarela sigue viva
+        Executors.newSingleThreadScheduledExecutor()
+                .scheduleAtFixedRate(Pasarela::vigilarConexion, 30, 30, TimeUnit.SECONDS);
         System.out.println("Pasarela en marcha. Escuchando " + TEMA + " (Ctrl+C para salir)");
         Thread.currentThread().join();   // para que el programa no se cierre
     }
@@ -117,6 +158,7 @@ public class Pasarela {
         uidVinculado = leerVinculo();
         if (uidVinculado != null) {
             System.out.println("Pastillero " + PASTILLERO_ID + " vinculado a " + uidVinculado);
+            aplicarEstadoPendiente(true);   // T097: por si el retenido llegó antes de leer vinculo.txt
         } else {
             System.out.println("Pastillero " + PASTILLERO_ID + " sin vincular");
             empezarVinculacion();
@@ -185,6 +227,8 @@ public class Pasarela {
         bd.child("vinculosPastillero").child(PASTILLERO_ID).child("uid")
                 .removeEventListener(escuchadorVinculo);
         System.out.println("Pastillero " + PASTILLERO_ID + " vinculado a " + uid);
+        // T097: el paciente nuevo ve ya el estado actual, pero sin avisar de cortes de antes de vincularlo
+        aplicarEstadoPendiente(false);
     }
 
     private static synchronized void borrarCodigo() {
@@ -258,7 +302,7 @@ public class Pasarela {
             public void connectComplete(boolean reconexion, String broker) {
                 try {
                     // si se reconecta hay que suscribirse otra vez
-                    cliente.subscribe(new String[]{TEMA, TEMA_EVENTOS}, new int[]{1, 1});
+                    cliente.subscribe(new String[]{TEMA, TEMA_EVENTOS, TEMA_ESTADO}, new int[]{1, 1, 1});
                     System.out.println("Conectado a Mosquitto");
                 } catch (Exception e) {
                     System.out.println("No se pudo suscribir: " + e.getMessage());
@@ -272,6 +316,11 @@ public class Pasarela {
 
             @Override
             public void messageArrived(String tema, MqttMessage mensaje) {
+                if (TEMA_ESTADO.equals(tema)) {
+                    procesarEstado(new String(mensaje.getPayload(), StandardCharsets.UTF_8).trim(),
+                            mensaje.isRetained());   // T097
+                    return;
+                }
                 procesar(tema, new String(mensaje.getPayload()).trim());
             }
 
@@ -382,6 +431,7 @@ public class Pasarela {
             public void onDataChange(DataSnapshot todas) {
                 for (DataSnapshot paciente : todas.getChildren()) {
                     String uid = paciente.getKey();
+                    if (fueraDePrueba(uid)) continue;
                     bd.child("registros").child(uid).child(hoy)
                             .addListenerForSingleValueEvent(new ValueEventListener() {
                                 @Override
@@ -561,6 +611,250 @@ public class Pasarela {
         System.out.println("Aviso guardado en Firebase (" + tipo + ") para " + uid);
     }
 
+    // ---------- T097: estado de conexión del pastillero ----------
+
+    // Un estado guardado más viejo que esto no sirve para comparar: la pasarela llevaba
+    // tiempo parada y no sabemos qué pasó mientras (mejor no avisar de un corte antiguo)
+    private static final long VALIDEZ_ESTADO_GUARDADO_MS = 3 * 60 * 1000;
+
+    /**
+     * pastilleros/{PASTILLERO_ID}/estado/{uidPaciente} = {uid, estado, momento, revisado, hasta}.
+     * Uno por paciente: si se vincula otro, no ve el estado del anterior (lo comprueban las reglas).
+     */
+    private static DatabaseReference refEstado(String uid) {
+        return bd.child("pastilleros").child(PASTILLERO_ID).child("estado").child(uid);
+    }
+
+    /**
+     * Recupera el último estado guardado para no avisar dos veces del mismo corte si la pasarela
+     * se reinicia. Solo sirve si es del paciente que está vinculado ahora y es reciente.
+     */
+    private static void cargarEstadoGuardado() {
+        String uid = leerVinculo();
+        if (uid == null) return;
+        try {
+            DataSnapshot guardado = leer(refEstado(uid));
+            if (!uid.equals(guardado.child("uid").getValue(String.class))) return;
+            Long revisado = guardado.child("revisado").getValue(Long.class);
+            if (revisado == null || System.currentTimeMillis() - revisado > VALIDEZ_ESTADO_GUARDADO_MS) {
+                System.out.println("Estado guardado del pastillero demasiado antiguo: no se usa");
+                return;
+            }
+            Long hasta = guardado.child("hasta").getValue(Long.class);
+            synchronized (candadoEstado) {
+                uidEstado = uid;
+                estadoActual = guardado.child("estado").getValue(String.class);
+                durmiendoHasta = hasta != null ? hasta : 0;
+            }
+            System.out.println("Estado guardado del pastillero: " + estadoActual);
+        } catch (Exception e) {
+            System.out.println("No se pudo leer el estado guardado del pastillero: " + e.getMessage());
+        }
+    }
+
+    /** Llega por MQTT. Retenido = Mosquitto lo guardaba de antes, no sabemos cuándo pasó. */
+    private static void procesarEstado(String texto, boolean retenido) {
+        System.out.println("Estado del pastillero" + (retenido ? " (retenido)" : "") + " -> " + texto);
+        synchronized (candadoEstado) {
+            ultimoMensajeEstado = texto;
+            String uid = uidVinculado;
+            if (uid == null) return;   // sin paciente: se aplicará al vincularlo
+            aplicarEstado(uid, texto, !retenido, true);
+        }
+    }
+
+    /** Aplica el último estado recibido al paciente recién vinculado (o leído de vinculo.txt). */
+    private static void aplicarEstadoPendiente(boolean puedeAvisar) {
+        synchronized (candadoEstado) {
+            String uid = uidVinculado;
+            if (uid != null && ultimoMensajeEstado != null) {
+                aplicarEstado(uid, ultimoMensajeEstado, false, puedeAvisar);
+            }
+        }
+    }
+
+    // Siempre con candadoEstado cogido
+    private static void aplicarEstado(String uid, String texto, boolean momentoConocido, boolean puedeAvisar) {
+        String minusculas = texto.toLowerCase(Locale.ROOT);
+        String nuevo;
+        long hasta = 0;
+        if (minusculas.equals(CONECTADO)) {
+            nuevo = CONECTADO;
+        } else if (minusculas.equals(DESCONECTADO)) {
+            nuevo = DESCONECTADO;
+        } else if (minusculas.startsWith(DURMIENDO)) {
+            nuevo = DURMIENDO;
+            hasta = System.currentTimeMillis() + segundosDeSueno(minusculas) * 1000;
+        } else {
+            System.out.println("Estado del pastillero no válido: " + texto);
+            return;
+        }
+
+        // Estado de otro paciente (pastillero revinculado): no se compara con él
+        if (!uid.equals(uidEstado)) {
+            uidEstado = uid;
+            estadoActual = null;
+            durmiendoHasta = 0;
+            corteActual = null;
+        }
+        // Reposo programado (T080): si el M5Stack se duerme sin DISCONNECT, su Last Will no es un corte
+        if (DESCONECTADO.equals(nuevo) && DURMIENDO.equals(estadoActual)
+                && System.currentTimeMillis() <= durmiendoHasta + MARGEN_SUENO_MS) {
+            System.out.println("Desconexión durante el reposo programado: no es un corte");
+            return;
+        }
+        // Mismo estado (p. ej. el retenido al reconectar la pasarela): nada nuevo, no se repite el aviso
+        if (nuevo.equals(estadoActual)) return;
+        cambiarEstado(uid, nuevo, hasta, momentoConocido, puedeAvisar);
+    }
+
+    // Siempre con candadoEstado cogido
+    private static void cambiarEstado(String uid, String nuevo, long hasta,
+                                      boolean momentoConocido, boolean puedeAvisar) {
+        String anterior = estadoActual;
+        estadoActual = nuevo;
+        durmiendoHasta = hasta;
+
+        Map<String, Object> estado = new HashMap<>();
+        estado.put("uid", uid);
+        estado.put("estado", nuevo);
+        // Si no sabemos cuándo pasó (mensaje retenido), mejor no inventarlo
+        if (momentoConocido) estado.put("momento", ServerValue.TIMESTAMP);
+        estado.put("revisado", ServerValue.TIMESTAMP);
+        if (hasta > 0) estado.put("hasta", hasta);
+        refEstado(uid).setValueAsync(estado);
+        System.out.println("Pastillero " + PASTILLERO_ID + ": " + anterior + " -> " + nuevo
+                + " (" + LocalDateTime.now(ZONA).format(DateTimeFormatter.ISO_LOCAL_TIME) + ")");
+
+        if (!DESCONECTADO.equals(nuevo)) {
+            corteActual = null;   // se ha vuelto a conectar (o duerme): ya no hay corte que avisar
+            return;
+        }
+        // Solo es un corte nuevo si antes estaba conectado o durmiendo
+        if (puedeAvisar && (CONECTADO.equals(anterior) || DURMIENDO.equals(anterior))) {
+            empezarCorte(uid, DURMIENDO.equals(anterior));
+        }
+    }
+
+    /** "durmiendo:600" -> 600. Si no viene o no es válido, el máximo por defecto. */
+    private static long segundosDeSueno(String texto) {
+        try {
+            long segundos = Long.parseLong(texto.substring(texto.indexOf(':') + 1).trim());
+            if (segundos > 0 && segundos <= SUENO_MAXIMO_S) return segundos;
+        } catch (NumberFormatException ignorada) { }
+        System.out.println("Reposo sin duración válida, se suponen " + SUENO_POR_DEFECTO_S + " s");
+        return SUENO_POR_DEFECTO_S;
+    }
+
+    // Siempre con candadoEstado cogido. Un corte = un aviso en el historial y una notificación por móvil.
+    private static void empezarCorte(String uid, boolean noDesperto) {
+        corteActual = uid + "-" + System.currentTimeMillis();
+        tokensAvisadosCorte = ConcurrentHashMap.newKeySet();
+        guardarAviso(uid, SIN_CONEXION, noDesperto
+                ? "El pastillero no se ha vuelto a conectar después del reposo programado"
+                : "El pastillero se ha quedado sin conexión", ServerValue.TIMESTAMP, null);
+        lanzarAvisoCorte();
+    }
+
+    /** Cada 30 s: reposos vencidos, reintentos de FCM y "revisado" para que la App sepa que esto sigue vivo. */
+    private static void vigilarConexion() {
+        try {
+            String uid = uidVinculado;
+            // Sin Mosquitto no sabemos nada del pastillero: se deja de actualizar "revisado"
+            if (uid == null || mqtt == null || !mqtt.isConnected()) return;
+            synchronized (candadoEstado) {
+                if (!uid.equals(uidEstado) || estadoActual == null) return;
+                if (DURMIENDO.equals(estadoActual)
+                        && System.currentTimeMillis() > durmiendoHasta + MARGEN_SUENO_MS) {
+                    cambiarEstado(uid, DESCONECTADO, 0, true, true);   // no ha despertado
+                } else {
+                    refEstado(uid).child("revisado").setValueAsync(ServerValue.TIMESTAMP);
+                }
+                if (corteActual != null) lanzarAvisoCorte();   // reintenta los móviles que fallaron
+            }
+        } catch (Exception e) {
+            // Si una excepción se escapa, el executor deja de llamar a este método
+            System.out.println("Error vigilando la conexión: " + e.getMessage());
+        }
+    }
+
+    // Siempre con candadoEstado cogido
+    private static void lanzarAvisoCorte() {
+        final String corte = corteActual;
+        final String uid = uidEstado;
+        final Set<String> enviados = tokensAvisadosCorte;
+        if (corte == null || uid == null) return;
+        synchronized (enCurso) {
+            if (!enCurso.add(corte)) return;
+        }
+        envios.submit(() -> {
+            try {
+                if (enviarSinConexion(uid, corte, enviados)) {
+                    synchronized (candadoEstado) {
+                        if (corte.equals(corteActual)) corteActual = null;   // todos avisados
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("FCM: error avisando del corte " + corte + ", se reintenta: " + e.getMessage());
+            } finally {
+                synchronized (enCurso) {
+                    enCurso.remove(corte);
+                }
+            }
+        });
+    }
+
+    /**
+     * Igual que enviarACuidadores pero para el corte de conexión. Los tokens ya avisados de este
+     * corte no se repiten. Devuelve true si no queda ningún móvil por avisar.
+     */
+    private static boolean enviarSinConexion(String uidPaciente, String corte, Set<String> enviados)
+            throws Exception {
+        DataSnapshot paciente = leer(bd.child("usuarios").child(uidPaciente));
+        String nombrePaciente = texto(paciente.child("nombre").getValue(String.class));
+        boolean todos = true;
+
+        for (DataSnapshot cuidador : paciente.child("cuidadores").getChildren()) {
+            String uidCuidador = cuidador.getKey();
+            List<String> pendientes = new ArrayList<>();
+            for (DataSnapshot token : leer(bd.child("usuarios").child(uidCuidador).child("fcmTokens")).getChildren()) {
+                if (!enviados.contains(token.getKey())) pendientes.add(token.getKey());
+            }
+            if (pendientes.isEmpty()) continue;
+
+            MulticastMessage mensaje = MulticastMessage.builder()
+                    .addAllTokens(pendientes)
+                    .putData("tipo", SIN_CONEXION)
+                    .putData("uidPaciente", uidPaciente)
+                    .putData("nombrePaciente", nombrePaciente)
+                    .putData("idAviso", corte)
+                    .setAndroidConfig(AndroidConfig.builder()
+                            .setPriority(AndroidConfig.Priority.HIGH).build())
+                    .build();
+            BatchResponse respuesta = FirebaseMessaging.getInstance().sendEachForMulticast(mensaje);
+
+            Map<String, Object> borrar = new HashMap<>();
+            for (int i = 0; i < pendientes.size(); i++) {
+                SendResponse r = respuesta.getResponses().get(i);
+                if (r.isSuccessful()) {
+                    enviados.add(pendientes.get(i));
+                } else if (r.getException() != null
+                        && r.getException().getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED) {
+                    borrar.put("usuarios/" + uidCuidador + "/fcmTokens/" + pendientes.get(i), null);
+                } else {
+                    todos = false;
+                    System.out.println("FCM: fallo avisando del corte a " + uidCuidador + ", se reintenta: "
+                            + (r.getException() != null ? r.getException().getMessage() : "desconocido"));
+                }
+            }
+            if (!borrar.isEmpty()) bd.updateChildrenAsync(borrar).get(10, TimeUnit.SECONDS);
+            System.out.println("FCM: sin conexión de " + uidPaciente + " -> " + respuesta.getSuccessCount()
+                    + "/" + pendientes.size() + " avisos a " + uidCuidador + " ("
+                    + LocalDateTime.now(ZONA).format(DateTimeFormatter.ISO_LOCAL_TIME) + ")");
+        }
+        return todos;
+    }
+
     private static void avisar(String uid, String texto) {
         try {
             mqtt.publish("pillsense/" + uid + "/aviso", new MqttMessage(texto.getBytes()));
@@ -613,6 +907,7 @@ public class Pasarela {
         LocalDate dia = LocalDate.now(ZONA);
         String hoy = dia.format(FECHA);
         for (DataSnapshot paciente : todas.getChildren()) {
+            if (fueraDePrueba(paciente.getKey())) continue;
             List<String[]> tomas = new ArrayList<>();   // guardo la hora para poder ordenarlas
             for (DataSnapshot toma : paciente.getChildren()) {
                 String hora = toma.child("hora").getValue(String.class);
@@ -686,6 +981,7 @@ public class Pasarela {
     /** Manda la orden al M5Stack por pillsense */
     private static void reenviarOrden(DataSnapshot datos) {
         String uid = datos.getKey();
+        if (fueraDePrueba(uid)) return;
         String orden = datos.child("orden").getValue(String.class);
         Integer cajon = datos.child("cajon").getValue(Integer.class);
         Long momento = datos.child("momento").getValue(Long.class);
