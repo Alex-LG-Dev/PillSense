@@ -138,6 +138,7 @@ public class Pasarela {
         conectarMqtt();
         comprobarVinculo();   // T095
         escucharHorarios();
+        escucharFotos();
         escucharOrdenes();    //posponer/silenciar desde la App
         Executors.newSingleThreadScheduledExecutor()
                 .scheduleAtFixedRate(Pasarela::revisarOlvidadas, 10, 60, TimeUnit.SECONDS);
@@ -863,6 +864,48 @@ public class Pasarela {
             System.out.println("No se pudo enviar el aviso: " + e.getMessage());
         }
     }
+    // T077. Fotos de los medicamentos para la pantalla grande de la Raspberry.
+    // Se mandan en un tema aparte (pillsense/{uid}/fotos) y no con los horarios,
+    // porque el M5Stack solo tiene 1024 bytes de buffer y las fotos en Base64 ocupan mucho.
+    // Formato: {"Ibuprofeno":"<jpeg en Base64>", ...} con el mismo nombre que llevan las tomas.
+    private static void escucharFotos() {
+        bd.child("medicamentos").addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(DataSnapshot todos) {
+                for (DataSnapshot paciente : todos.getChildren()) {
+                    if (fueraDePrueba(paciente.getKey())) continue;
+                    StringBuilder fotos = new StringBuilder("{");
+                    for (DataSnapshot med : paciente.getChildren()) {
+                        String nombre = med.child("nombre").getValue(String.class);
+                        String foto = med.child("imagenBase64").getValue(String.class);
+                        if (nombre == null || foto == null || foto.isEmpty()) continue;
+                        if (fotos.length() > 1) fotos.append(",");
+                        fotos.append("\"").append(texto(nombre)).append("\":\"").append(texto(foto)).append("\"");
+                    }
+                    fotos.append("}");
+                    publicarRetenido("pillsense/" + paciente.getKey() + "/fotos", fotos.toString());
+                }
+            }
+
+            @Override
+            public void onCancelled(DatabaseError error) {
+                System.out.println("Error leyendo medicamentos: " + error.getMessage());
+            }
+        });
+    }
+
+    private static void publicarRetenido(String tema, String texto) {
+        try {
+            MqttMessage mensaje = new MqttMessage(texto.getBytes("UTF-8"));
+            mensaje.setRetained(true);
+            mensaje.setQos(1);
+            mqtt.publish(tema, mensaje);
+            System.out.println("Fotos enviadas a " + tema + " (" + texto.length() + " caracteres)");
+        } catch (Exception e) {
+            System.out.println("No se pudo publicar en " + tema + ": " + e.getMessage());
+        }
+    }
+
     // T066. addValueEventListener se ejecuta al empezar y cada vez que cambian las tomas
     // Además de la hora, se manda la fecha de hoy para que el pastillero no tenga que
     // calcular el día con su propio reloj (eso hacía que las tomas salieran 1 o 2 días después).
