@@ -10,7 +10,6 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -30,8 +29,6 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
-
-
 
 public class PrincipalActivity extends AppCompatActivity {
 
@@ -123,13 +120,13 @@ public class PrincipalActivity extends AppCompatActivity {
         pedirPermisoNotificaciones();
         TokenFcm.guardar();
 
-        // Paciente activo: se elige des del menú
+        // Paciente activo: se elige desde el menú
         uidMostrado = PacienteActivo.uidDatos(this);
         elegirPrimeroSiNoHayNinguno();
         configurarCabeceraMenu();
 
         if (navigationView != null) {
-            navigationView.setNavigationItemSelectedListener(item -> {
+             navigationView.setNavigationItemSelectedListener(item -> {
                 int id = item.getItemId();
                 if (id == R.id.nav_perfil) {
                     startActivity(new Intent(PrincipalActivity.this, PerfilActivity.class));
@@ -139,8 +136,10 @@ public class PrincipalActivity extends AppCompatActivity {
                     if (viewPager != null) {
                         viewPager.setCurrentItem(1, true);
                     }
+                } else if (id == R.id.nav_tutorial) {
+                    TutorialActivity.abrirManualmente(PrincipalActivity.this);
                 } else if (id == R.id.nav_ayuda) {
-                startActivity(new Intent(PrincipalActivity.this, ManualActivity.class));
+                    startActivity(new Intent(PrincipalActivity.this, ManualActivity.class));
                 } else if (id == R.id.nav_acerca_de) {
                     startActivity(new Intent(PrincipalActivity.this, AcercaDeActivity.class));
                 } else if (id == R.id.nav_cerrar_sesion) {
@@ -166,6 +165,9 @@ public class PrincipalActivity extends AppCompatActivity {
             viewPager.setCurrentItem(
                     getIntent().getIntExtra(EXTRA_PESTANA, PESTANA_HOY), false);
         }
+
+        // Muestra el tutorial solo la primera vez que entra este usuario (T107)
+        TutorialActivity.mostrarSiEsPrimeraVez(this);
     }
 
     /** Pedir permiso para enseñar notificaciones (Android 13 o superior). */
@@ -238,10 +240,6 @@ public class PrincipalActivity extends AppCompatActivity {
         }
     }
 
-
-
-
-
     /** Si todavía no ha elegido ninguno pero tiene pacientes, elegimos el primero automáticamente. */
     private void elegirPrimeroSiNoHayNinguno() {
         if (PacienteActivo.hayElegido(this)) return;
@@ -256,7 +254,6 @@ public class PrincipalActivity extends AppCompatActivity {
             }
         });
     }
-
 
     private void cerrarSesion() {
         PacienteActivo.olvidar(this);
@@ -274,5 +271,4 @@ public class PrincipalActivity extends AppCompatActivity {
         startActivity(intent);
         finish();
     }
-
 }

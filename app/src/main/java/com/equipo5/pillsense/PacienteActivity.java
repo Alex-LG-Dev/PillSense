@@ -182,7 +182,7 @@ public class PacienteActivity extends AppCompatActivity {
 
         // "Ver todas mis pastillas" abre la lista completa del día
         Button btnVerTodas = findViewById(R.id.btnVerTodas);
-         btnVerTodas.setOnClickListener(v ->
+        btnVerTodas.setOnClickListener(v ->
                 startActivity(new Intent(this, PastillasHoyActivity.class)));
 
         // "Pedir ayuda" abre la pantalla para llamar a la cuidadora
@@ -190,13 +190,16 @@ public class PacienteActivity extends AppCompatActivity {
         btnPedirAyuda.setOnClickListener(v ->
                 startActivity(new Intent(this, PedirAyudaActivity.class)));
 
+        // "Tutorial" abre el tutorial de la app (T107)
+        findViewById(R.id.btnTutorialPaciente).setOnClickListener(v ->
+                TutorialActivity.abrirManualmente(this));
+
         // "Manual de uso" abre el manual del paciente
         findViewById(R.id.btnManual).setOnClickListener(v ->
                 startActivity(new Intent(this, ManualActivity.class)
                         .putExtra(ManualActivity.EXTRA_ES_PACIENTE, true)));
 
         // Tarjeta azul: al pulsarla se abre "Aviso de toma"
-
         findViewById(R.id.tarjetaAhora).setOnClickListener(v -> {
             if (tomaActual == null) return;   // "¡Ya has terminado por hoy!": no hay nada que enseñar
             Intent intent = new Intent(this, AvisoTomaActivity.class);
@@ -206,18 +209,19 @@ public class PacienteActivity extends AppCompatActivity {
             intent.putExtra(AvisoTomaActivity.EXTRA_CAJON, tomaActual.getCajon());
             startActivity(intent);
         });
-        //Permiso de notificaciones, para poder avisar a la hora de cada toma
+        // Permiso de notificaciones, para poder avisar a la hora de cada toma
         pedirPermisoNotificaciones();
 
         tarjetaAvisosDesactivados = findViewById(R.id.tarjetaAvisosDesactivados);
         findViewById(R.id.btnActivarAvisos).setOnClickListener(v -> abrirAjustesNotificaciones());
 
-        //"Aún no tienes cuidador": su botón abre "Mi código"
+        // "Aún no tienes cuidador": su botón abre "Mi código"
         tarjetaSinCuidador = findViewById(R.id.tarjetaSinCuidador);
         findViewById(R.id.btnVerMiCodigo).setOnClickListener(v ->
                 startActivity(new Intent(this, MiCodigoActivity.class)));
 
-
+        // Muestra el tutorial solo la primera vez que entra este usuario (T107)
+        TutorialActivity.mostrarSiEsPrimeraVez(this);
     }
 
     @Override
@@ -247,7 +251,6 @@ public class PacienteActivity extends AppCompatActivity {
         reloj.removeCallbacks(cadaMinuto);
         super.onStop();
     }
-
 
     private void mostrarTomas() {
         String ahora = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
@@ -308,7 +311,6 @@ public class PacienteActivity extends AppCompatActivity {
         }
     }
 
-
     private void marcarComoTomada() {
         if (tomaActual == null || refRegistrosHoy == null) return;
 
@@ -320,10 +322,9 @@ public class PacienteActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> Toast.makeText(this,
                         "No se ha podido guardar. Inténtalo otra vez", Toast.LENGTH_LONG).show());
 
-
         AlarmasToma.cancelarPospuesta(this, tomaActual.getId());
         NotificationManagerCompat.from(this).cancel(tomaActual.getId().hashCode());
-        //el pastillero también deje de avisar
+        // el pastillero también deje de avisar
         AvisoTomaActivity.enviarOrdenPastillero("silenciar", tomaActual.getCajon());
 
         // Abrimos la pantalla "¡Muy bien!" con los datos de esta toma y de la siguiente
@@ -348,13 +349,13 @@ public class PacienteActivity extends AppCompatActivity {
                 new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
     }
 
-
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         comprobarAvisos();
     }
+
     private void comprobarAvisos() {
         boolean activadas = NotificationManagerCompat.from(this).areNotificationsEnabled();
 
@@ -372,8 +373,8 @@ public class PacienteActivity extends AppCompatActivity {
         }
         tarjetaAvisosDesactivados.setVisibility(activadas ? View.GONE : View.VISIBLE);
     }
-    private void abrirAjustesNotificaciones() {
 
+    private void abrirAjustesNotificaciones() {
         // Si las notificaciones están bien pero falta el de pantalla completa, vamos directos a ese ajuste
         if (NotificationManagerCompat.from(this).areNotificationsEnabled() && faltaPermisoPantallaCompleta()) {
             startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
@@ -392,7 +393,6 @@ public class PacienteActivity extends AppCompatActivity {
         }
         startActivity(intent);
     }
-
 
     /** Android 14 o superior puede tener desactivado el permiso de pantalla completa. */
     private boolean faltaPermisoPantallaCompleta() {
@@ -447,11 +447,9 @@ public class PacienteActivity extends AppCompatActivity {
         prefs.edit().clear().apply();   // borra la lista y los datos guardados de cada toma
     }
 
-
     private String franja(int cajon) {
         return (cajon >= 1 && cajon <= 4) ? FRANJAS[cajon - 1] : "";
     }
-
 
     private String fechaDeHoy() {
         String fecha = new SimpleDateFormat("EEEE, d 'de' MMMM", new Locale("es", "ES"))
@@ -459,7 +457,6 @@ public class PacienteActivity extends AppCompatActivity {
         // Primera letra en mayúscula: "martes" → "Martes"
         return fecha.substring(0, 1).toUpperCase() + fecha.substring(1);
     }
-
 
     private void cargarNombre() {
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
@@ -479,7 +476,6 @@ public class PacienteActivity extends AppCompatActivity {
                 });
     }
 
-
     private void ponerSaludo(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
             tvSaludo.setText("Hola");
@@ -488,7 +484,6 @@ public class PacienteActivity extends AppCompatActivity {
         primerNombre = nombre.trim().split(" ")[0];
         tvSaludo.setText("Hola, " + primerNombre);
     }
-
 
     private void cerrarSesion() {
         cancelarTodasLasAlarmas();

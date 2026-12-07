@@ -35,6 +35,36 @@
                 android:textSize="30sp"
                 android:textStyle="bold" />
 
+            <!-- Botón Tutorial (T107) -->
+            <LinearLayout
+                android:id="@+id/btnTutorialPaciente"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginEnd="6dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_pestana_pastillero"
+                    app:tint="?attr/colorPrimary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="Tutorial"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
             <!-- Icono + texto pequeño; -->
             <LinearLayout
                 android:id="@+id/btnManual"
@@ -52,7 +82,7 @@
                     android:layout_height="22dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_menu_ayuda"
-                    app:tint="?attr/colorPrimary"  />
+                    app:tint="?attr/colorPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -61,10 +91,9 @@
                     android:text="@string/manual_boton_paciente"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="15sp"
-                    android:textStyle="bold"/>
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
-
 
         <TextView
             android:id="@+id/tvFecha"
@@ -111,6 +140,7 @@
                 android:textStyle="bold"
                 app:cornerRadius="14dp" />
         </LinearLayout>
+
         <!-- Sin cuidador: solo sale si el paciente no tiene ninguno vinculado -->
         <LinearLayout
             android:id="@+id/tarjetaSinCuidador"
@@ -336,7 +366,6 @@
             app:iconTint="@color/boton_ayuda"
             app:strokeColor="@color/boton_ayuda"
             app:strokeWidth="2dp" />
-
 
         <!-- Cerrar sesión: pequeño y abajo del todo, para que no se pulse sin querer -->
         <com.google.android.material.button.MaterialButton

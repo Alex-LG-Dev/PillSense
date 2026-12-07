@@ -70,6 +70,11 @@
             android:name=".ManualActivity"
             android:exported="false" />
 
+        <!-- Tutorial inicial y desde menú (T107) -->
+        <activity
+            android:name=".TutorialActivity"
+            android:exported="false" />
+
         <!-- Añadir / editar medicamento -->
         <activity
             android:name=".MedicamentoActivity"
@@ -186,6 +191,5 @@
     <!-- Cámara para hacer la foto de perfil o del medicamento (T037) -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
-
 
 </manifest>
