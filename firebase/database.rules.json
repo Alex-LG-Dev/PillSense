@@ -104,6 +104,7 @@
 
     // Medicamentos:
     "medicamentos": {
+      ".read": "auth != null && auth.uid === 'pasarela-pillsense'",
       "$uidPaciente": {
         ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())",
         ".write": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())"
