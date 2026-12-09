@@ -1,5 +1,6 @@
 package com.equipo5.pillsense;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -9,6 +10,8 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.graphics.Insets;
@@ -18,8 +21,12 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
 import com.google.firebase.database.ServerValue;
+import com.google.firebase.database.Transaction;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -116,11 +123,32 @@ public class AvisoTomaActivity extends AppCompatActivity {
         registro.put("estado", "tomada");
         registro.put("horaReal", new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()));
 
+        // T082: con una transacción, para no pisar una toma que ya esté "tomada" (por ejemplo,
+        // porque el pastillero la marcó al abrir la tapa): así se conserva su horaReal.
+        // Si no estaba tomada, se guarda igual que antes.
+        Context app = getApplicationContext();   // la pantalla se cierra antes de que conteste Firebase
         FirebaseDatabase.getInstance(DB_URL)
                 .getReference("registros").child(usuario.getUid()).child(hoy).child(idToma)
-                .setValue(registro)
-                .addOnFailureListener(e -> Toast.makeText(this,
-                        "No se ha podido guardar. Inténtalo otra vez", Toast.LENGTH_LONG).show());
+                .runTransaction(new Transaction.Handler() {
+                    @NonNull
+                    @Override
+                    public Transaction.Result doTransaction(@NonNull MutableData actual) {
+                        if ("tomada".equals(actual.child("estado").getValue(String.class))) {
+                            return Transaction.abort();
+                        }
+                        actual.setValue(registro);
+                        return Transaction.success(actual);
+                    }
+
+                    @Override
+                    public void onComplete(@Nullable DatabaseError error, boolean guardado,
+                                           @Nullable DataSnapshot datos) {
+                        if (error != null) {
+                            Toast.makeText(app, "No se ha podido guardar. Inténtalo otra vez",
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
 
         // Ya está tomada: fuera el aviso de "5 minutos" y la notificación que haya en pantalla
         AlarmasToma.cancelarPospuesta(this, idToma);

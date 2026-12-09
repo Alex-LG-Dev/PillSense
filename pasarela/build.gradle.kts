@@ -12,6 +12,8 @@ dependencies {
     implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5")
     implementation("com.google.firebase:firebase-admin:9.4.3")
     implementation("org.slf4j:slf4j-simple:2.0.16")
+    // T082: tests de la lógica que elige la toma al abrir un cajón
+    testImplementation("junit:junit:4.13.2")
 }
 
 application {
