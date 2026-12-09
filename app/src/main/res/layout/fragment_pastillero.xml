@@ -107,6 +107,79 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- T105: aviso de modo relleno. Solo se ve mientras está activo (lo enseña PastilleroFragment) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardModoRelleno"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/fondo_tarjeta"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/verde_menta"
+            app:strokeWidth="2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Modo relleno activado"
+                        android:textColor="@color/texto_principal"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <!-- Cuenta atrás hasta que se desactiva solo -->
+                    <TextView
+                        android:id="@+id/tvRellenoRestante"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_chip_estado"
+                        android:backgroundTint="@color/verde_menta"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="6dp"
+                        android:text="10:00"
+                        android:textColor="@color/azul_noche"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvRellenoDetalle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Abrir los cajones no cuenta como toma y los avisos de los cajones están parados. Se desactiva solo a los 10 minutos."
+                    android:textColor="@color/texto_secundario"
+                    android:textSize="14sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFinalizarRelleno"
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:layout_marginTop="16dp"
+                    android:text="Finalizar modo relleno"
+                    android:textAllCaps="false"
+                    android:textColor="@color/azul_noche"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/verde_menta"
+                    app:cornerRadius="16dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- 3. CAJONES: RecyclerView en 2 columnas, se rellena en PastilleroFragment con CajonAdapter -->
         <TextView
             android:layout_width="wrap_content"
@@ -139,6 +212,32 @@
             android:textStyle="bold"
             app:backgroundTint="@color/verde_menta"
             app:cornerRadius="16dp" />
+
+        <!-- T105: activar el modo relleno antes de rellenar los cajones -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnModoRelleno"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginTop="12dp"
+            android:enabled="false"
+            android:text="Modo relleno"
+            android:textAllCaps="false"
+            android:textColor="@color/azul_noche"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/verde_menta"
+            app:cornerRadius="16dp" />
+
+        <!-- T105: resultado del último relleno (peso guardado como stock) -->
+        <TextView
+            android:id="@+id/tvUltimoRelleno"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:paddingHorizontal="4dp"
+            android:textColor="@color/texto_secundario"
+            android:textSize="14sp"
+            android:visibility="gone" />
 
         <!-- 5. BOTÓN: vincular un pastillero con el código que sale en su pantalla (T095) -->
         <com.google.android.material.button.MaterialButton

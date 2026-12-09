@@ -59,12 +59,16 @@ import java.util.concurrent.ScheduledExecutorService;
 // 4) Avisa de las tomas olvidadas al móvil de los cuidadores con FCM (T071).
 // 5) Guarda cada aviso en avisos/{uid} para el historial de la App (T091).
 // 6) Vigila si el pastillero está conectado (MQTT Last Will) y avisa a los cuidadores (T097).
+// 7) Modo relleno (T105): mientras el cuidador rellena, abrir un cajón no es una toma ni da avisos;
+//    al salir (a mano o a los 10 min) el pastillero pesa los cajones y se guarda el stock nuevo.
 public class Pasarela {
 
     private static final String BROKER = "tcp://localhost:1883";
     private static final String TEMA = "pillsense/+/cajon/+";
     // T091: cualquier aviso nuevo del pastillero llega como pillsense/{uid}/evento/{tipo}
     private static final String TEMA_EVENTOS = "pillsense/+/evento/+";
+    // T105: pesos de los cajones al salir del modo relleno (ver PesajeRelleno)
+    private static final String TEMA_PESOS = "pillsense/+/pesos";
     private static final String CLAVE = "clave-firebase.json";      // tiene que estar al lado del .jar
     private static final String DB_URL =
             "https://pillsense-d14cb-default-rtdb.europe-west1.firebasedatabase.app/";
@@ -143,6 +147,7 @@ public class Pasarela {
         escucharHorarios();
         escucharFotos();
         escucharOrdenes();    //posponer/silenciar desde la App
+        escucharRelleno();    // T105
         Executors.newSingleThreadScheduledExecutor()
                 .scheduleAtFixedRate(Pasarela::revisarOlvidadas, 10, 60, TimeUnit.SECONDS);
         // Cada minuto mira si ha cambiado el día para mandar los horarios con la fecha nueva
@@ -151,6 +156,9 @@ public class Pasarela {
         // T097: cada 30 s revisa los reposos vencidos, reintenta avisos y confirma que la pasarela sigue viva
         Executors.newSingleThreadScheduledExecutor()
                 .scheduleAtFixedRate(Pasarela::vigilarConexion, 30, 30, TimeUnit.SECONDS);
+        // T105: cada segundo mira si el modo relleno ha llegado a los 10 minutos
+        Executors.newSingleThreadScheduledExecutor()
+                .scheduleAtFixedRate(Pasarela::revisarRelleno, 1, 1, TimeUnit.SECONDS);
         System.out.println("Pasarela en marcha. Escuchando " + TEMA + " (Ctrl+C para salir)");
         Thread.currentThread().join();   // para que el programa no se cierre
     }
@@ -233,6 +241,8 @@ public class Pasarela {
         System.out.println("Pastillero " + PASTILLERO_ID + " vinculado a " + uid);
         // T097: el paciente nuevo ve ya el estado actual, pero sin avisar de cortes de antes de vincularlo
         aplicarEstadoPendiente(false);
+        // T105: el modo relleno leído antes de vincular era de otro paciente; se mira otra vez con este
+        if (modoLeido.isDone()) aplicarRelleno(relleno.desdeFirebase(ultimoNodoRelleno, uid, ahoraServidor()));
     }
 
     private static synchronized void borrarCodigo() {
@@ -306,9 +316,12 @@ public class Pasarela {
             public void connectComplete(boolean reconexion, String broker) {
                 try {
                     // si se reconecta hay que suscribirse otra vez
-                    cliente.subscribe(new String[]{TEMA, TEMA_EVENTOS, TEMA_ESTADO}, new int[]{1, 1, 1});
+                    cliente.subscribe(new String[]{TEMA, TEMA_EVENTOS, TEMA_ESTADO, TEMA_PESOS},
+                            new int[]{1, 1, 1, 1});
                     // T082: mientras estaba desconectada se ha podido perder algún "cerrado"
                     if (reconexion) tapas.olvidarTodas();
+                    // T105: por si Mosquitto se ha reiniciado y ha perdido el estado retenido
+                    publicarRelleno();
                     System.out.println("Conectado a Mosquitto");
                 } catch (Exception e) {
                     System.out.println("No se pudo suscribir: " + e.getMessage());
@@ -322,6 +335,12 @@ public class Pasarela {
 
             @Override
             public void messageArrived(String tema, MqttMessage mensaje) {
+                String[] partesTema = tema.split("/");
+                if (partesTema.length == 3 && "pesos".equals(partesTema[2])) {
+                    procesarPesos(partesTema[1], new String(mensaje.getPayload(), StandardCharsets.UTF_8).trim(),
+                            mensaje.isRetained());   // T105
+                    return;
+                }
                 if (TEMA_ESTADO.equals(tema)) {
                     procesarEstado(new String(mensaje.getPayload(), StandardCharsets.UTF_8).trim(),
                             mensaje.isRetained());   // T097
@@ -352,7 +371,20 @@ public class Pasarela {
         }
 
         if ("evento".equals(partes[2])) {
-            guardarAviso(uid, partes[3], texto, ServerValue.TIMESTAMP, null);
+            String tipo = partes[3];
+            // T105: los avisos que se paran al rellenar esperan a saber si se está rellenando
+            if (!ModoRelleno.AVISOS_PARADOS.contains(tipo)) {
+                guardarAviso(uid, tipo, texto, ServerValue.TIMESTAMP, null);
+                return;
+            }
+            segunModoRelleno("el aviso " + tipo, () -> {
+                if (relleno.paraAviso(tipo)) {
+                    System.out.println("Aviso " + tipo + " no guardado: modo relleno (fase "
+                            + relleno.fase() + ")");
+                    return;
+                }
+                guardarAviso(uid, tipo, texto, ServerValue.TIMESTAMP, null);
+            });
             return;
         }
         boolean abierto = "abierto".equalsIgnoreCase(texto);
@@ -380,9 +412,15 @@ public class Pasarela {
             System.out.println("Ignorado: el cajón " + cajon + " ya estaba abierto (mensaje repetido)");
             return;
         }
-        // T105 (modo relleno, pendiente): aquí se comprobará si el cajón se está rellenando,
-        // y en ese caso la apertura no contará como toma.
-        marcarTomada(uid, cajon);
+        // T105: la tapa se sigue de todas formas (EstadoTapas), así una tapa abierta para
+        // rellenar que sigue abierta al salir del modo no cuenta como toma nueva
+        segunModoRelleno("la apertura del cajón " + cajon, () -> {
+            if (!relleno.registraTomas()) {
+                System.out.println("Cajón " + cajon + " abierto en modo relleno: no es una toma");
+                return;
+            }
+            marcarTomada(uid, cajon);
+        });
     }
 
     // ---------- T082: registrar la toma al abrir la tapa ----------
@@ -1107,6 +1145,280 @@ public class Pasarela {
             System.out.println("No se pudo enviar la orden: " + e.getMessage());
         }
     }
+    // ---------- T105: modo relleno ----------
+    // La App lo guarda en pastilleros/{PASTILLERO_ID}/modoRelleno =
+    //   {activo, inicio (hora del servidor), uid (paciente), por (cuidador), fin?, motivoFin?, finPor?, pesaje?}
+    // La pasarela se lo pasa al pastillero por MQTT (pillsense/{uid}/relleno, retenido), lo termina
+    // a los 10 minutos y, al salir, guarda los pesos de los cajones en pastilleros/{PASTILLERO_ID}/stock.
+
+    private static final ModoRelleno relleno = new ModoRelleno();
+    // Se completa al leer modoRelleno por primera vez (antes no se sabe si se está rellenando)
+    private static final CompletableFuture<Void> modoLeido = new CompletableFuture<>();
+    private static volatile ModoRelleno.Nodo ultimoNodoRelleno = null;
+    // Hora del servidor - hora de la Raspberry: el inicio lo pone el servidor (ServerValue.TIMESTAMP)
+    private static volatile long desfaseServidor = 0;
+    // Como mucho esto esperando a saber el modo antes de decidir una apertura o un aviso
+    private static final long ESPERA_MODO_S = 15;
+    // Las esperas y las escrituras bloqueantes del modo relleno, fuera de los hilos de MQTT y Firebase
+    private static final ExecutorService tareasRelleno = Executors.newSingleThreadExecutor();
+    private static final Object candadoRelleno = new Object();
+    // Fin por tiempo que no se ha podido guardar en Firebase: se reintenta
+    private static volatile Long finPorReintentar = null;
+    private static volatile long ultimoIntentoFin = 0;
+    private static final long REINTENTO_FIN_MS = 30_000;
+
+    private static DatabaseReference refRelleno() {
+        return bd.child("pastilleros").child(PASTILLERO_ID).child("modoRelleno");
+    }
+
+    private static long ahoraServidor() {
+        return System.currentTimeMillis() + desfaseServidor;
+    }
+
+    /** Escucha modoRelleno y la hora del servidor. Firebase lo vuelve a mandar al reconectar. */
+    private static void escucharRelleno() {
+        FirebaseDatabase.getInstance().getReference(".info/serverTimeOffset")
+                .addValueEventListener(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(DataSnapshot datos) {
+                        Object valor = datos.getValue();
+                        desfaseServidor = valor instanceof Number ? ((Number) valor).longValue() : 0;
+                    }
+
+                    @Override
+                    public void onCancelled(DatabaseError error) { }
+                });
+
+        refRelleno().addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(DataSnapshot datos) {
+                ModoRelleno.Nodo nodo = datos.exists() ? new ModoRelleno.Nodo(
+                        datos.child("activo").getValue(Boolean.class),
+                        datos.child("inicio").getValue(Long.class),
+                        datos.child("uid").getValue(String.class),
+                        datos.child("pesaje").child("sesion").getValue(Long.class)) : null;
+                ultimoNodoRelleno = nodo;
+                aplicarRelleno(relleno.desdeFirebase(nodo, uidVinculado, ahoraServidor()));
+                modoLeido.complete(null);
+            }
+
+            @Override
+            public void onCancelled(DatabaseError error) {
+                // Sin permiso (reglas sin desplegar) no se sabe nunca el modo: no se registran tomas
+                System.out.println("ERROR: no se puede leer el modo relleno (" + error.getMessage()
+                        + "). Mientras tanto no se registran aperturas ni avisos de cajón/peso.");
+            }
+        });
+    }
+
+    /**
+     * Hace la tarea cuando ya se sabe si se está rellenando. Si todavía no se sabe (la pasarela
+     * acaba de arrancar), espera un poco; si sigue sin saberse, no la hace: mejor no registrar
+     * una toma o un aviso que registrarlo mal.
+     */
+    private static void segunModoRelleno(String que, Runnable tarea) {
+        if (relleno.conocida()) {
+            tarea.run();
+            return;
+        }
+        System.out.println("Modo relleno aún sin leer: espero para decidir " + que);
+        tareasRelleno.submit(() -> {
+            try {
+                modoLeido.get(ESPERA_MODO_S, TimeUnit.SECONDS);
+            } catch (Exception ignorada) { }
+            if (!relleno.conocida()) {
+                System.out.println("No se sabe si está en modo relleno: no se registra " + que);
+                return;
+            }
+            tarea.run();
+        });
+    }
+
+    /** Lo que hay que hacer después de un cambio de ModoRelleno. */
+    private static void aplicarRelleno(ModoRelleno.Cambio cambio) {
+        switch (cambio.accion) {
+            case NADA:
+                return;
+            case ACTIVAR:
+                System.out.println("Modo relleno ACTIVADO (sesión " + cambio.sesion + ") hasta las "
+                        + horaDe(cambio.sesion + ModoRelleno.DURACION_MS));
+                break;
+            case FINALIZAR:
+                System.out.println("Modo relleno TERMINADO " + (cambio.escribirFin ? "a los 10 minutos" : "desde la App")
+                        + " (sesión " + cambio.sesion + "): se pide pesar los cajones");
+                if (cambio.escribirFin) escribirFinPorTiempo(cambio.sesion);
+                break;
+            case SIN_PESOS:
+                System.out.println("Modo relleno: no han llegado pesos válidos de la sesión " + cambio.sesion
+                        + ". El stock no se cambia.");
+                guardarPesaje(cambio.sesion, 0);
+                break;
+            case PUBLICAR:
+                System.out.println("Modo relleno: " + relleno.fase());
+                break;
+        }
+        publicarRelleno();
+    }
+
+    /** Cada segundo: fin automático a los 10 minutos y reintento de guardarlo en Firebase. */
+    private static void revisarRelleno() {
+        try {
+            aplicarRelleno(relleno.revisar(ahoraServidor()));
+            Long pendiente = finPorReintentar;
+            if (pendiente != null && System.currentTimeMillis() - ultimoIntentoFin > REINTENTO_FIN_MS) {
+                finPorReintentar = null;
+                escribirFinPorTiempo(pendiente);
+            }
+        } catch (Exception e) {
+            // Si una excepción se escapa, el executor deja de llamar a este método
+            System.out.println("Error revisando el modo relleno: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Estado retenido en pillsense/{uid}/relleno (ver ModoRelleno.mensajeMqtt). Retenido para que
+     * el pastillero lo sepa aunque se reinicie o se conecte más tarde. Con candado, para que dos
+     * hilos no lo publiquen en desorden.
+     */
+    private static void publicarRelleno() {
+        String uid = uidVinculado;
+        if (uid == null || mqtt == null) return;
+        synchronized (candadoRelleno) {
+            String texto = relleno.mensajeMqtt();
+            if (texto == null) return;   // aún no se sabe: se deja lo que hubiera
+            try {
+                MqttMessage mensaje = new MqttMessage(texto.getBytes(StandardCharsets.UTF_8));
+                mensaje.setRetained(true);
+                mensaje.setQos(1);
+                mqtt.publish("pillsense/" + uid + "/relleno", mensaje);
+                System.out.println("Modo relleno enviado a " + uid + ": " + texto);
+            } catch (Exception e) {
+                System.out.println("No se pudo enviar el modo relleno (se reenvía al reconectar): " + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Fin a los 10 minutos: solo si sigue activo el MISMO relleno (si el cuidador ya lo ha
+     * terminado o ha empezado otro, no se toca). fin = inicio + 10 min, la hora exacta.
+     */
+    private static void escribirFinPorTiempo(long sesion) {
+        ultimoIntentoFin = System.currentTimeMillis();
+        refRelleno().runTransaction(new Transaction.Handler() {
+            @Override
+            public Transaction.Result doTransaction(MutableData nodo) {
+                Long inicio = nodo.child("inicio").getValue(Long.class);
+                if (!Boolean.TRUE.equals(nodo.child("activo").getValue(Boolean.class))
+                        || inicio == null || inicio != sesion) {
+                    return Transaction.abort();
+                }
+                nodo.child("activo").setValue(false);
+                nodo.child("fin").setValue(sesion + ModoRelleno.DURACION_MS);
+                nodo.child("motivoFin").setValue("tiempo");
+                return Transaction.success(nodo);
+            }
+
+            @Override
+            public void onComplete(DatabaseError error, boolean guardado, DataSnapshot datos) {
+                if (error != null) {
+                    System.out.println("No se pudo guardar el fin del modo relleno, se reintenta: " + error.getMessage());
+                    finPorReintentar = sesion;
+                } else if (guardado) {
+                    System.out.println("Fin del modo relleno guardado en Firebase (10 minutos)");
+                }
+            }
+        });
+    }
+
+    /** Llegan los pesos de los cajones (pillsense/{uid}/pesos). */
+    private static void procesarPesos(String uid, String texto, boolean retenido) {
+        System.out.println("Recibido pillsense/" + uid + "/pesos -> " + texto);
+        if (uidVinculado == null || !uidVinculado.equals(uid)) {
+            System.out.println("Ignorado: " + uid + " no es el paciente de este pastillero");
+            return;
+        }
+        if (retenido) {
+            System.out.println("Ignorados: pesos retenidos (son de antes)");
+            return;
+        }
+        PesajeRelleno.Lectura lectura = PesajeRelleno.leer(texto);
+        if (lectura.sesion == null) {
+            System.out.println("Pesos con formato no válido: no se guarda nada");
+            return;
+        }
+        if (!lectura.hayAlguno()) {
+            System.out.println("Ningún peso válido: el stock no cambia (se sigue esperando)");
+            return;
+        }
+        if (!relleno.tomarPesos(lectura.sesion)) {
+            System.out.println("Pesos ignorados: no se esperaban (viejos, repetidos o de otro relleno)");
+            return;
+        }
+        tareasRelleno.submit(() -> guardarStock(uid, lectura.sesion, lectura.validos));
+    }
+
+    /**
+     * pastilleros/{PASTILLERO_ID}/stock/{cajon} = {peso, momento, uid, sesion}, solo los cajones
+     * con un peso válido (los demás se quedan como estaban). Después se apunta el pesaje en
+     * modoRelleno y vuelven los avisos de peso.
+     */
+    private static void guardarStock(String uid, long sesion, Map<Integer, Double> pesos) {
+        Map<String, Object> cambios = new HashMap<>();
+        for (Map.Entry<Integer, Double> peso : pesos.entrySet()) {
+            Map<String, Object> stock = new HashMap<>();
+            stock.put("peso", peso.getValue());
+            stock.put("momento", ServerValue.TIMESTAMP);
+            stock.put("uid", uid);
+            stock.put("sesion", sesion);
+            cambios.put("stock/" + peso.getKey(), stock);
+        }
+        try {
+            bd.child("pastilleros").child(PASTILLERO_ID).updateChildrenAsync(cambios).get(10, TimeUnit.SECONDS);
+            System.out.println("Stock nuevo guardado (sesión " + sesion + "): " + pesos + " g");
+            guardarPesaje(sesion, pesos.size());
+        } catch (Exception e) {
+            System.out.println("No se pudo guardar el stock nuevo: " + e.getMessage());
+        } finally {
+            relleno.pesajeGuardado(sesion);
+            publicarRelleno();
+        }
+    }
+
+    /** modoRelleno/pesaje = {sesion, momento, cajones}: la App ve cuántos cajones se han pesado. */
+    private static void guardarPesaje(long sesion, int cajones) {
+        long momento = ahoraServidor();
+        refRelleno().runTransaction(new Transaction.Handler() {
+            @Override
+            public Transaction.Result doTransaction(MutableData nodo) {
+                Long inicio = nodo.child("inicio").getValue(Long.class);
+                Long pesada = nodo.child("pesaje").child("sesion").getValue(Long.class);
+                // Solo en el relleno que se ha pesado y ya terminado, y una vez
+                if (inicio == null || inicio != sesion
+                        || !Boolean.FALSE.equals(nodo.child("activo").getValue(Boolean.class))
+                        || (pesada != null && pesada == sesion)) {
+                    return Transaction.abort();
+                }
+                nodo.child("pesaje").child("sesion").setValue(sesion);
+                nodo.child("pesaje").child("momento").setValue(momento);
+                nodo.child("pesaje").child("cajones").setValue(cajones);
+                return Transaction.success(nodo);
+            }
+
+            @Override
+            public void onComplete(DatabaseError error, boolean guardado, DataSnapshot datos) {
+                if (error != null) {
+                    System.out.println("No se pudo apuntar el pesaje: " + error.getMessage());
+                } else if (guardado) {
+                    System.out.println("Pesaje apuntado: " + cajones + " de " + PesajeRelleno.CAJONES + " cajones");
+                }
+            }
+        });
+    }
+
+    private static String horaDe(long milis) {
+        return java.time.Instant.ofEpochMilli(milis).atZone(ZONA).toLocalTime().format(DateTimeFormatter.ISO_LOCAL_TIME);
+    }
+
     private static String texto(String s) {
         return s == null ? "" : s.replace("\"", "'").replace("\\", "");
     }
