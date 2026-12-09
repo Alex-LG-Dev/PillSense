@@ -8,7 +8,9 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
 import com.google.firebase.database.ServerValue;
+import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.messaging.AndroidConfig;
 import com.google.firebase.messaging.BatchResponse;
@@ -29,6 +31,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -304,6 +307,8 @@ public class Pasarela {
                 try {
                     // si se reconecta hay que suscribirse otra vez
                     cliente.subscribe(new String[]{TEMA, TEMA_EVENTOS, TEMA_ESTADO}, new int[]{1, 1, 1});
+                    // T082: mientras estaba desconectada se ha podido perder algún "cerrado"
+                    if (reconexion) tapas.olvidarTodas();
                     System.out.println("Conectado a Mosquitto");
                 } catch (Exception e) {
                     System.out.println("No se pudo suscribir: " + e.getMessage());
@@ -322,7 +327,8 @@ public class Pasarela {
                             mensaje.isRetained());   // T097
                     return;
                 }
-                procesar(tema, new String(mensaje.getPayload()).trim());
+                procesar(tema, new String(mensaje.getPayload(), StandardCharsets.UTF_8).trim(),
+                        mensaje.isRetained());
             }
 
             @Override
@@ -333,7 +339,7 @@ public class Pasarela {
     }
 
     // El tema llega como pillsense/{uid}/cajon/{n}
-    private static void procesar(String tema, String texto) {
+    private static void procesar(String tema, String texto, boolean retenido) {
         System.out.println("Recibido " + tema + " -> " + texto);
         String[] partes = tema.split("/");
         if (partes.length != 4) return;
@@ -349,7 +355,14 @@ public class Pasarela {
             guardarAviso(uid, partes[3], texto, ServerValue.TIMESTAMP, null);
             return;
         }
-        if (!"abierto".equalsIgnoreCase(texto)) return;
+        boolean abierto = "abierto".equalsIgnoreCase(texto);
+        boolean cerrado = "cerrado".equalsIgnoreCase(texto);
+        if (!abierto && !cerrado) return;
+        // T082: un mensaje retenido es de antes (Mosquitto lo guardaba), no un cambio de ahora
+        if (retenido) {
+            System.out.println("Ignorado: mensaje retenido en " + tema);
+            return;
+        }
         int cajon;
         try {
             cajon = Integer.parseInt(partes[3]);
@@ -357,13 +370,35 @@ public class Pasarela {
             System.out.println("Número de cajón no válido: " + partes[3]);
             return;
         }
+        String clave = uid + "/" + cajon;
+        // "cerrado" nunca crea un registro: solo deja lista la tapa para la siguiente apertura
+        if (cerrado) {
+            tapas.cerrar(clave);
+            return;
+        }
+        if (!tapas.abrir(clave)) {
+            System.out.println("Ignorado: el cajón " + cajon + " ya estaba abierto (mensaje repetido)");
+            return;
+        }
+        // T105 (modo relleno, pendiente): aquí se comprobará si el cajón se está rellenando,
+        // y en ese caso la apertura no contará como toma.
         marcarTomada(uid, cajon);
     }
 
-    // Si hay varias tomas en el mismo cajón, marco la que esté más cerca de la hora actual
+    // ---------- T082: registrar la toma al abrir la tapa ----------
+
+    // Estado de las tapas, para que un "abierto" repetido no marque otra toma (ver EstadoTapas)
+    private static final EstadoTapas tapas = new EstadoTapas();
+
+    /**
+     * Marca como tomadas las pastillas de ese cajón y de la misma hora que están ahora en su
+     * franja (de su hora a su hora límite). Las reglas están en SeleccionToma. Cada una se
+     * escribe en registros/{uid}/{fecha}/{idToma} con su id real y la fecha y hora de España.
+     */
     private static void marcarTomada(String uid, int cajon) {
-        String hoy = LocalDate.now(ZONA).format(FECHA);
-        LocalTime ahora = LocalTime.now(ZONA);
+        ZonedDateTime momento = ZonedDateTime.now(ZONA);   // fecha y hora del mismo instante
+        String hoy = momento.toLocalDate().format(FECHA);
+        LocalTime ahora = momento.toLocalTime();
 
         bd.child("tomas").child(uid).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -372,41 +407,27 @@ public class Pasarela {
                         .addListenerForSingleValueEvent(new ValueEventListener() {
                             @Override
                             public void onDataChange(DataSnapshot registros) {
-                                String mejor = null;
-                                long mejorDiferencia = Long.MAX_VALUE;
-
+                                List<SeleccionToma.Candidata> candidatas = new ArrayList<>();
                                 for (DataSnapshot toma : tomas.getChildren()) {
-                                    Integer c = toma.child("cajon").getValue(Integer.class);
-                                    String hora = toma.child("hora").getValue(String.class);
-                                    if (c == null || c != cajon || hora == null) continue;
-                                    if ("tomada".equals(registros.child(toma.getKey()).child("estado").getValue(String.class))) continue;
-
-                                    long diferencia = Math.abs(java.time.Duration.between(LocalTime.parse(hora), ahora).toMinutes());
-                                    if (diferencia < mejorDiferencia) {
-                                        mejorDiferencia = diferencia;
-                                        mejor = toma.getKey();
-                                    }
+                                    candidatas.add(new SeleccionToma.Candidata(
+                                            toma.getKey(),
+                                            toma.child("cajon").getValue(Integer.class),
+                                            toma.child("hora").getValue(String.class),
+                                            toma.child("horaLimite").getValue(String.class),
+                                            registros.child(toma.getKey()).child("estado").getValue(String.class)));
                                 }
 
-                                if (mejor == null) {
-                                    System.out.println("No hay ninguna toma pendiente hoy en el cajón " + cajon);
+                                List<String> ids = SeleccionToma.elegir(candidatas, cajon, ahora);
+                                if (ids.isEmpty()) {
+                                    System.out.println("Cajón " + cajon + " abierto, pero ninguna toma suya está en su hora ("
+                                            + ahora.format(HORA) + "): no se marca nada");
                                     return;
                                 }
-
-                                Map<String, Object> registro = new HashMap<>();
-                                registro.put("estado", "tomada");
-                                registro.put("horaReal", ahora.format(HORA));
-                                registro.put("origen", "pastillero");   // para distinguirlo de cuando se marca desde la App
-
-                                String idToma = mejor;
-                                bd.child("registros").child(uid).child(hoy).child(idToma)
-                                        .setValue(registro, (error, ref) -> {
-                                            if (error == null) {
-                                                System.out.println("Toma " + idToma + " del cajón " + cajon + " marcada como tomada");
-                                            } else {
-                                                System.out.println("Error al guardar: " + error.getMessage());
-                                            }
-                                        });
+                                System.out.println("Cajón " + cajon + " abierto: toma de las "
+                                        + tomas.child(ids.get(0)).child("hora").getValue(String.class) + " -> " + ids);
+                                for (String idToma : ids) {
+                                    guardarTomada(uid, hoy, ahora.format(HORA), tomas.child(idToma));
+                                }
                             }
 
                             @Override
@@ -419,6 +440,42 @@ public class Pasarela {
             @Override
             public void onCancelled(DatabaseError error) {
                 System.out.println("Error leyendo tomas: " + error.getMessage());
+            }
+        });
+    }
+
+    /**
+     * Guarda el registro con una transacción: si mientras tanto se ha marcado desde la App
+     * (o ya era "tomada" u "olvidada"), no se toca y se conserva su horaReal.
+     * Lleva los mismos datos que guarda la App, para que el Historial la pueda reconstruir.
+     */
+    private static void guardarTomada(String uid, String hoy, String horaReal, DataSnapshot toma) {
+        String idToma = toma.getKey();
+        bd.child("registros").child(uid).child(hoy).child(idToma).runTransaction(new Transaction.Handler() {
+            @Override
+            public Transaction.Result doTransaction(MutableData registro) {
+                if (SeleccionToma.registroCerrado(registro.child("estado").getValue(String.class))) {
+                    return Transaction.abort();
+                }
+                registro.child("estado").setValue(SeleccionToma.TOMADA);
+                registro.child("horaReal").setValue(horaReal);
+                registro.child("origen").setValue("pastillero");   // para distinguirlo de cuando se marca desde la App
+                registro.child("nombreMedicamento").setValue(toma.child("nombreMedicamento").getValue(String.class));
+                registro.child("hora").setValue(toma.child("hora").getValue(String.class));
+                registro.child("horaLimite").setValue(toma.child("horaLimite").getValue(String.class));
+                registro.child("cajon").setValue(toma.child("cajon").getValue(Integer.class));
+                return Transaction.success(registro);
+            }
+
+            @Override
+            public void onComplete(DatabaseError error, boolean guardado, DataSnapshot datos) {
+                if (error != null) {
+                    System.out.println("Error al guardar la toma " + idToma + ": " + error.getMessage());
+                } else if (guardado) {
+                    System.out.println("Toma " + idToma + " (" + hoy + ") marcada como tomada a las " + horaReal);
+                } else {
+                    System.out.println("La toma " + idToma + " ya tenía registro: no se cambia");
+                }
             }
         });
     }
@@ -656,6 +713,9 @@ public class Pasarela {
     /** Llega por MQTT. Retenido = Mosquitto lo guardaba de antes, no sabemos cuándo pasó. */
     private static void procesarEstado(String texto, boolean retenido) {
         System.out.println("Estado del pastillero" + (retenido ? " (retenido)" : "") + " -> " + texto);
+        // T082: el pastillero se acaba de (re)conectar; si se perdió un "cerrado" mientras
+        // estaba desconectado, su siguiente apertura tiene que contar
+        if (!retenido && CONECTADO.equalsIgnoreCase(texto)) tapas.olvidarTodas();
         synchronized (candadoEstado) {
             ultimoMensajeEstado = texto;
             String uid = uidVinculado;
