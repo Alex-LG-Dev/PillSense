@@ -26,6 +26,7 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 
 import java.text.SimpleDateFormat;
@@ -73,6 +74,36 @@ public class PastilleroFragment extends Fragment {
         }
     };
 
+    // T105: modo relleno (pastilleros/{id}/modoRelleno). Lo que se ve sale siempre de Firebase,
+    // así se mantiene al cambiar de pestaña o volver a abrir la App.
+    private View cardModoRelleno;
+    private TextView tvRellenoRestante, tvRellenoDetalle, tvUltimoRelleno;
+    private Button btnModoRelleno, btnFinalizarRelleno;
+    private DatabaseReference refRelleno, refConectado;
+    private ValueEventListener escuchadorConectado;
+    private DataSnapshot ultimoRelleno;
+    private boolean rellenoLegible = true;      // false = sin permiso para leerlo
+    private boolean conectadoFirebase = false;  // .info/connected: no se cambia el modo sin conexión
+    // Mientras Firebase no confirma el cambio no se enseña como hecho (podría ser solo local)
+    private boolean activandoRelleno = false, finalizandoRelleno = false;
+    private final ValueEventListener escuchadorRelleno = new ValueEventListener() {
+        @Override
+        public void onDataChange(@NonNull DataSnapshot datos) {
+            ultimoRelleno = datos;
+            rellenoLegible = true;
+            pintarRelleno();
+        }
+
+        @Override
+        public void onCancelled(@NonNull DatabaseError error) {
+            ultimoRelleno = null;
+            rellenoLegible = false;
+            pintarRelleno();
+        }
+    };
+    // Cuenta atrás de los 10 minutos (y paso de "pesando" a su resultado)
+    private final Runnable repintarRelleno = this::pintarRelleno;
+
     public PastilleroFragment() {
         super(R.layout.fragment_pastillero);
     }
@@ -102,6 +133,16 @@ public class PastilleroFragment extends Fragment {
         tvConexion = view.findViewById(R.id.tvConexion);             // T097
         tvUltimaConexion = view.findViewById(R.id.tvUltimaConexion);
         pintarConexion();
+        // T105: modo relleno
+        cardModoRelleno = view.findViewById(R.id.cardModoRelleno);
+        tvRellenoRestante = view.findViewById(R.id.tvRellenoRestante);
+        tvRellenoDetalle = view.findViewById(R.id.tvRellenoDetalle);
+        tvUltimoRelleno = view.findViewById(R.id.tvUltimoRelleno);
+        btnModoRelleno = view.findViewById(R.id.btnModoRelleno);
+        btnFinalizarRelleno = view.findViewById(R.id.btnFinalizarRelleno);
+        btnModoRelleno.setOnClickListener(v -> pedirActivarRelleno());
+        btnFinalizarRelleno.setOnClickListener(v -> pedirFinalizarRelleno());
+        pintarRelleno();
 
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
         if (usuario == null) return;
@@ -144,6 +185,15 @@ public class PastilleroFragment extends Fragment {
         };
         refDesfase.addValueEventListener(escuchadorDesfase);
         view.postDelayed(repintarConexion, 30_000);
+        // T105: sin conexión con Firebase no se deja cambiar el modo relleno
+        refConectado = db.getReference(".info/connected");
+        escuchadorConectado = new EscuchadorFirebase() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot datos) {
+                conectadoFirebase = Boolean.TRUE.equals(datos.getValue(Boolean.class));
+            }
+        };
+        refConectado.addValueEventListener(escuchadorConectado);
     }
 
     @Override
@@ -164,8 +214,15 @@ public class PastilleroFragment extends Fragment {
         if (refDesfase != null && escuchadorDesfase != null) {
             refDesfase.removeEventListener(escuchadorDesfase);
         }
+        // T105
+        if (refConectado != null && escuchadorConectado != null) {
+            refConectado.removeEventListener(escuchadorConectado);
+        }
         View vista = getView();
-        if (vista != null) vista.removeCallbacks(repintarConexion);
+        if (vista != null) {
+            vista.removeCallbacks(repintarConexion);
+            vista.removeCallbacks(repintarRelleno);
+        }
         super.onDestroyView();
     }
 
@@ -290,6 +347,9 @@ public class PastilleroFragment extends Fragment {
                 // T097: estado de conexión del mismo pastillero, solo el de ESTE paciente
                 refEstado = db.getReference("pastilleros").child(id).child("estado").child(uidPaciente);
                 refEstado.addValueEventListener(escuchadorEstado);
+                // T105: modo relleno del mismo pastillero
+                refRelleno = db.getReference("pastilleros").child(id).child("modoRelleno");
+                refRelleno.addValueEventListener(escuchadorRelleno);
             }
         };
         escuchadorEstado = new ValueEventListener() {
@@ -321,6 +381,174 @@ public class PastilleroFragment extends Fragment {
         refEstado = null;
         ultimoEstado = null;
         pintarConexion();
+        // T105: también el modo relleno del pastillero anterior
+        if (refRelleno != null) refRelleno.removeEventListener(escuchadorRelleno);
+        refRelleno = null;
+        ultimoRelleno = null;
+        rellenoLegible = true;
+        pintarRelleno();
+    }
+
+    // ---------- T105: modo relleno ----------
+
+    /** Pinta el aviso "Modo relleno activado" o el botón "Modo relleno" según Firebase. */
+    private void pintarRelleno() {
+        if (btnModoRelleno == null || !isAdded()) return;
+        View vista = getView();
+        if (vista != null) vista.removeCallbacks(repintarRelleno);
+
+        // Esperando a que Firebase confirme: no se enseña el cambio como hecho
+        if (activandoRelleno) {
+            cardModoRelleno.setVisibility(View.GONE);
+            btnModoRelleno.setVisibility(View.VISIBLE);
+            btnModoRelleno.setEnabled(false);
+            btnModoRelleno.setText("Activando modo relleno…");
+            tvUltimoRelleno.setVisibility(View.GONE);
+            return;
+        }
+        btnModoRelleno.setText("Modo relleno");
+        btnFinalizarRelleno.setEnabled(!finalizandoRelleno);
+        btnFinalizarRelleno.setText(finalizandoRelleno ? "Finalizando…" : "Finalizar modo relleno");
+
+        DataSnapshot nodo = ultimoRelleno;
+        long ahora = System.currentTimeMillis() + desfaseServidor;
+        Long inicio = nodo != null ? nodo.child("inicio").getValue(Long.class) : null;
+        Long fin = nodo != null ? nodo.child("fin").getValue(Long.class) : null;
+        Long cajones = nodo != null ? nodo.child("pesaje").child("cajones").getValue(Long.class) : null;
+        EstadoRelleno.Tipo tipo = EstadoRelleno.calcular(
+                nodo != null ? nodo.child("activo").getValue(Boolean.class) : null,
+                inicio,
+                nodo != null ? nodo.child("uid").getValue(String.class) : null,
+                PacienteActivo.uidDatos(requireContext()),
+                fin,
+                nodo != null ? nodo.child("pesaje").child("sesion").getValue(Long.class) : null,
+                cajones,
+                ahora);
+
+        boolean activo = tipo == EstadoRelleno.Tipo.ACTIVO || finalizandoRelleno;
+        cardModoRelleno.setVisibility(activo ? View.VISIBLE : View.GONE);
+        btnModoRelleno.setVisibility(activo ? View.GONE : View.VISIBLE);
+        btnModoRelleno.setEnabled(refRelleno != null && rellenoLegible);
+
+        if (activo && inicio != null) {
+            tvRellenoRestante.setText(EstadoRelleno.textoRestante(EstadoRelleno.restante(inicio, ahora)));
+            // La hora del servidor pasada a la del móvil, para que cuadre con su reloj
+            String horaFin = new SimpleDateFormat("HH:mm", Locale.getDefault())
+                    .format(new Date(inicio + EstadoRelleno.DURACION_MS - desfaseServidor));
+            tvRellenoDetalle.setText("Abrir los cajones no cuenta como toma y los avisos de los cajones "
+                    + "están parados. Se desactiva solo a las " + horaFin + ".");
+        }
+
+        String texto;
+        if (refRelleno != null && !rellenoLegible) {
+            texto = "No se puede consultar el modo relleno de este pastillero.";
+        } else {
+            long terminado = fin != null ? fin : (inicio != null ? inicio + EstadoRelleno.DURACION_MS : 0);
+            texto = EstadoRelleno.textoUltimoRelleno(tipo,
+                    new SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+                            .format(new Date(terminado - desfaseServidor)), cajones);
+        }
+        tvUltimoRelleno.setVisibility(texto != null && !activo ? View.VISIBLE : View.GONE);
+        if (texto != null) tvUltimoRelleno.setText(texto);
+
+        // Cada segundo mientras está activo o pesando (cuenta atrás y fin a los 10 minutos)
+        if (vista != null && (tipo == EstadoRelleno.Tipo.ACTIVO || tipo == EstadoRelleno.Tipo.PESANDO)) {
+            vista.postDelayed(repintarRelleno, 1000);
+        }
+    }
+
+    private void pedirActivarRelleno() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Modo relleno")
+                .setMessage("Actívalo antes de rellenar los cajones. Mientras esté activo, abrir un cajón "
+                        + "no contará como toma y el pastillero no dará avisos de los cajones. "
+                        + "Se desactiva solo a los 10 minutos.")
+                .setPositiveButton("Activar", (dialogo, cual) -> activarRelleno())
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    /** Guarda modoRelleno = {activo: true, inicio: hora del servidor, uid, por}. */
+    private void activarRelleno() {
+        FirebaseUser yo = FirebaseAuth.getInstance().getCurrentUser();
+        String uidPaciente = PacienteActivo.uidDatos(requireContext());
+        DatabaseReference ref = refRelleno;
+        if (yo == null || uidPaciente == null || ref == null) {
+            aviso("Primero vincula un pastillero.");
+            return;
+        }
+        if (!conectadoFirebase) {
+            aviso("Sin conexión con el servidor. El modo relleno no se ha activado.");
+            return;
+        }
+        Map<String, Object> datos = new HashMap<>();
+        datos.put("activo", true);
+        datos.put("inicio", ServerValue.TIMESTAMP);   // hora del servidor: la usa la pasarela para los 10 min
+        datos.put("uid", uidPaciente);
+        datos.put("por", yo.getUid());
+
+        activandoRelleno = true;
+        pintarRelleno();
+        ref.setValue(datos).addOnCompleteListener(tarea -> {
+            activandoRelleno = false;
+            if (tarea.isSuccessful()) {
+                aviso("Modo relleno activado");
+            } else {
+                aviso(errorRelleno("activar", tarea.getException()));
+            }
+            pintarRelleno();
+        });
+    }
+
+    private void pedirFinalizarRelleno() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Finalizar modo relleno")
+                .setMessage("El pastillero pesará los cajones y guardará el peso como stock nuevo. "
+                        + "Después, abrir un cajón volverá a contar como toma.")
+                .setPositiveButton("Finalizar", (dialogo, cual) -> finalizarRelleno())
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    /** Termina el relleno que se está viendo (las reglas solo dejan terminar ese mismo). */
+    private void finalizarRelleno() {
+        FirebaseUser yo = FirebaseAuth.getInstance().getCurrentUser();
+        DatabaseReference ref = refRelleno;
+        DataSnapshot nodo = ultimoRelleno;
+        if (yo == null || ref == null || nodo == null || !nodo.hasChild("inicio")) return;
+        if (!conectadoFirebase) {
+            aviso("Sin conexión con el servidor. El modo relleno sigue activo.");
+            return;
+        }
+        Map<String, Object> datos = new HashMap<>();
+        datos.put("activo", false);
+        datos.put("inicio", nodo.child("inicio").getValue(Long.class));
+        datos.put("uid", nodo.child("uid").getValue(String.class));
+        datos.put("por", nodo.child("por").getValue(String.class));
+        datos.put("fin", ServerValue.TIMESTAMP);
+        datos.put("motivoFin", "manual");
+        datos.put("finPor", yo.getUid());
+
+        finalizandoRelleno = true;
+        pintarRelleno();
+        ref.setValue(datos).addOnCompleteListener(tarea -> {
+            finalizandoRelleno = false;
+            if (tarea.isSuccessful()) {
+                aviso("Modo relleno finalizado. El pastillero está pesando los cajones.");
+            } else {
+                aviso(errorRelleno("finalizar", tarea.getException()));
+            }
+            pintarRelleno();
+        });
+    }
+
+    private static String errorRelleno(String accion, @Nullable Exception e) {
+        String mensaje = e != null && e.getMessage() != null ? e.getMessage() : "";
+        if (mensaje.toLowerCase(Locale.ROOT).contains("permission")) {
+            return "No se ha podido " + accion + " el modo relleno: no tienes permiso en este pastillero "
+                    + "o el modo ya había cambiado.";
+        }
+        return "No se ha podido " + accion + " el modo relleno. Inténtalo de nuevo.";
     }
 
     /** T097: pinta "Conectado / Desconectado / En reposo / Sin datos" y la última conexión. */

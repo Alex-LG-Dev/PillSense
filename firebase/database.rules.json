@@ -16,7 +16,8 @@
     // Entra con el uid 'pasarela-pillsense' (databaseAuthVariableOverride
     // en Pasarela.java), así que cumple estas reglas como cualquier
     // usuario: solo puede leer lo que necesita y solo puede escribir en
-    // registros, pastilleros (cajones), avisosOlvidadas y codigosPastillero.
+    // registros, pastilleros (cajones, estado, modoRelleno y stock),
+    // avisosOlvidadas y codigosPastillero.
     // Nadie puede iniciar sesión en la App con ese uid.
     // ============================================================
 
@@ -200,6 +201,50 @@
             "momento":  { ".validate": "newData.isNumber()" },
             "hasta":    { ".validate": "newData.isNumber()" },
             "$otro":    { ".validate": false }
+          }
+        },
+
+        // T105: MODO RELLENO del pastillero (aquí la clave de arriba es el ID del pastillero)
+        //   modoRelleno = { activo, inicio, uid, por, fin?, motivoFin?, finPor?, pesaje? }
+        //  - Leer: la pasarela, y el paciente vinculado AHORA y sus cuidadores.
+        //  - Activar: solo un cuidador del paciente vinculado ahora, con inicio = hora del
+        //    servidor y solo si no hay otro relleno activo (o ya han pasado sus 10 minutos).
+        //  - Terminar: un cuidador, el MISMO relleno (mismo inicio), con fin = hora del servidor.
+        //  - La pasarela (por el .write de arriba) lo termina a los 10 minutos y apunta el pesaje.
+        //  - Nadie lo puede borrar desde la App ni cambiar el uid a otro paciente.
+        "modoRelleno": {
+          ".read": "auth != null && (auth.uid === 'pasarela-pillsense' || root.child('vinculosPastillero').child($uidPaciente).child('uid').val() === auth.uid || root.child('usuarios').child(root.child('vinculosPastillero').child($uidPaciente).child('uid').val()).child('cuidadores').child(auth.uid).exists())",
+          ".write": "auth != null && newData.exists() && root.child('usuarios').child(root.child('vinculosPastillero').child($uidPaciente).child('uid').val()).child('cuidadores').child(auth.uid).exists() && ((newData.child('activo').val() === true && newData.child('inicio').val() === now && newData.child('por').val() === auth.uid && !newData.hasChild('fin') && !newData.hasChild('motivoFin') && !newData.hasChild('finPor') && !newData.hasChild('pesaje') && (data.child('activo').val() !== true || data.child('inicio').val() + 600000 <= now)) || (newData.child('activo').val() === false && data.child('activo').val() === true && newData.child('inicio').val() === data.child('inicio').val() && newData.child('uid').val() === data.child('uid').val() && newData.child('por').val() === data.child('por').val() && newData.child('finPor').val() === auth.uid && newData.child('fin').val() === now && !newData.hasChild('pesaje') && (newData.child('motivoFin').val() === 'manual' || (newData.child('motivoFin').val() === 'tiempo' && data.child('inicio').val() + 600000 <= now))))",
+          ".validate": "newData.hasChildren(['activo', 'inicio', 'uid', 'por']) && newData.child('uid').val() === root.child('vinculosPastillero').child($uidPaciente).child('uid').val()",
+          "activo":    { ".validate": "newData.isBoolean()" },
+          "inicio":    { ".validate": "newData.isNumber()" },
+          "uid":       { ".validate": "newData.isString()" },
+          "por":       { ".validate": "newData.isString()" },
+          "fin":       { ".validate": "newData.isNumber() && newData.parent().child('activo').val() === false" },
+          "motivoFin": { ".validate": "newData.isString() && newData.val().matches(/^(manual|tiempo)$/) && newData.parent().child('activo').val() === false" },
+          "finPor":    { ".validate": "newData.isString()" },
+          "pesaje": {
+            ".validate": "newData.hasChildren(['sesion', 'momento', 'cajones']) && newData.parent().child('activo').val() === false",
+            "sesion":  { ".validate": "newData.isNumber() && newData.val() === newData.parent().parent().child('inicio').val()" },
+            "momento": { ".validate": "newData.isNumber()" },
+            "cajones": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
+            "$otro":   { ".validate": false }
+          },
+          "$otro": { ".validate": false }
+        },
+
+        // T105: STOCK de cada cajón = el peso que mide el pastillero al salir del modo relleno.
+        //   stock/{cajon} = { peso (g), momento, uid, sesion }
+        //  - Leer: igual que modoRelleno. Escribir: solo la pasarela (por el .write de arriba).
+        "stock": {
+          ".read": "auth != null && (auth.uid === 'pasarela-pillsense' || root.child('vinculosPastillero').child($uidPaciente).child('uid').val() === auth.uid || root.child('usuarios').child(root.child('vinculosPastillero').child($uidPaciente).child('uid').val()).child('cuidadores').child(auth.uid).exists())",
+          "$cajon": {
+            ".validate": "$cajon.matches(/^[1-4]$/) && newData.hasChildren(['peso', 'momento', 'uid', 'sesion']) && newData.child('uid').val() === root.child('vinculosPastillero').child($uidPaciente).child('uid').val()",
+            "peso":    { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "momento": { ".validate": "newData.isNumber()" },
+            "uid":     { ".validate": "newData.isString()" },
+            "sesion":  { ".validate": "newData.isNumber()" },
+            "$otro":   { ".validate": false }
           }
         },
 
