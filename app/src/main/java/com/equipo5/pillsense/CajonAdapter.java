@@ -86,7 +86,13 @@ public class CajonAdapter extends RecyclerView.Adapter<CajonAdapter.CajonViewHol
                 ? String.format(Locale.forLanguageTag("es-ES"), "%.1f °C", temperatura)
                 : "--";
         String h = humedad != null ? Math.round(humedad) + " %" : "--";
-        return "🌡 " + t + "  💧 " + h;
+        // T086: lo que queda en el cajón según la célula de carga (lo manda la caja)
+        String nivel = lectura.child("nivel").getValue(String.class);
+        String n = "";
+        if ("vacio".equals(nivel)) n = "\n💊 Vacío";
+        else if ("pocas".equals(nivel)) n = "\n💊 Quedan pocas";
+        else if ("suficientes".equals(nivel)) n = "\n💊 Suficientes";
+        return "🌡 " + t + "  💧 " + h + n;
     }
 
     /** Crea la foto redondeada de un medicamento (o el icono de pastilla si no tiene foto). */

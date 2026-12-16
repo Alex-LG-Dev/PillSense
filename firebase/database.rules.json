@@ -182,6 +182,7 @@
             "humedad":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
             "peso":        { ".validate": "newData.isNumber() && newData.val() >= 0" },
             "actualizado": { ".validate": "newData.isString()" },
+            "nivel":       { ".validate": "newData.isString() && newData.val().matches(/^(vacio|pocas|suficientes)$/)" },
             "$otro":       { ".validate": false }
           }
         },
