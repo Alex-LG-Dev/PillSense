@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Etiqueta "PASO X DE Y" del tutorial -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/fondo_etiqueta_tutorial" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/acento_tutorial" />
+    <corners android:radius="16dp" />
+</shape>

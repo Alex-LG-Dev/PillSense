@@ -190,9 +190,6 @@ public class PacienteActivity extends AppCompatActivity {
         btnPedirAyuda.setOnClickListener(v ->
                 startActivity(new Intent(this, PedirAyudaActivity.class)));
 
-        // "Tutorial" abre el tutorial de la app (T107)
-        findViewById(R.id.btnTutorialPaciente).setOnClickListener(v ->
-                TutorialActivity.abrirManualmente(this));
 
         // "Manual de uso" abre el manual del paciente
         findViewById(R.id.btnManual).setOnClickListener(v ->
@@ -209,8 +206,7 @@ public class PacienteActivity extends AppCompatActivity {
             intent.putExtra(AvisoTomaActivity.EXTRA_CAJON, tomaActual.getCajon());
             startActivity(intent);
         });
-        // Permiso de notificaciones, para poder avisar a la hora de cada toma
-        pedirPermisoNotificaciones();
+
 
         tarjetaAvisosDesactivados = findViewById(R.id.tarjetaAvisosDesactivados);
         findViewById(R.id.btnActivarAvisos).setOnClickListener(v -> abrirAjustesNotificaciones());
@@ -220,8 +216,10 @@ public class PacienteActivity extends AppCompatActivity {
         findViewById(R.id.btnVerMiCodigo).setOnClickListener(v ->
                 startActivity(new Intent(this, MiCodigoActivity.class)));
 
-        // Muestra el tutorial solo la primera vez que entra este usuario (T107)
-        TutorialActivity.mostrarSiEsPrimeraVez(this);
+        // Permiso de notificaciones, para poder avisar a la hora de cada toma
+        pedirPermisoNotificaciones();
+        // Muestra el tutorial solo la primera vez que entra este usuario
+        TutorialActivity.mostrarSiEsPrimeraVez(this, true);
     }
 
     @Override

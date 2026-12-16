@@ -37,21 +37,37 @@ public class TutorialActivity extends AppCompatActivity {
     private static final String PREFS_TUTORIAL = "PillSenseTutorial";
     private static final String CLAVE_VISTO = "tutorial_visto_";
 
+    private static final String CLAVE_VISTO_PACIENTE = "tutorial_paciente_visto_";
+    public static final String EXTRA_ES_PACIENTE = "es_paciente";
+
+    private boolean esPaciente;
+
     private ViewPager2 vpTutorial;
     private LinearLayout indicadoresTutorial;
     private MaterialButton btnAnterior;
     private MaterialButton btnSiguiente;
     private final List<PasoTutorial> pasos = new ArrayList<>();
 
-    /** Comprueba si el usuario actual ya vio el tutorial; si no, lo lanza una sola vez. */
+    /** Cuidador: comprueba si ya vio el tutorial; si no, lo lanza una sola vez. */
     public static void mostrarSiEsPrimeraVez(Context context) {
+        mostrarSiEsPrimeraVez(context, false);
+    }
+
+    /** Lanza el tutorial (del paciente o del cuidador) solo la primera vez. */
+    public static void mostrarSiEsPrimeraVez(Context context, boolean esPaciente) {
+        String clave = claveVisto(esPaciente);
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_TUTORIAL, Context.MODE_PRIVATE);
+        if (!prefs.getBoolean(clave, false)) {
+            prefs.edit().putBoolean(clave, true).apply();
+            context.startActivity(new Intent(context, TutorialActivity.class)
+                    .putExtra(EXTRA_ES_PACIENTE, esPaciente));
+        }
+    }
+
+    private static String claveVisto(boolean esPaciente) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         String uid = (user != null) ? user.getUid() : "invitado";
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_TUTORIAL, Context.MODE_PRIVATE);
-        if (!prefs.getBoolean(CLAVE_VISTO + uid, false)) {
-            prefs.edit().putBoolean(CLAVE_VISTO + uid, true).apply();
-            context.startActivity(new Intent(context, TutorialActivity.class));
-        }
+        return (esPaciente ? CLAVE_VISTO_PACIENTE : CLAVE_VISTO) + uid;
     }
 
     /** Abre el tutorial manualmente desde el menú en cualquier momento. */
@@ -70,21 +86,31 @@ public class TutorialActivity extends AppCompatActivity {
             return insets;
         });
 
+        esPaciente = getIntent().getBooleanExtra(EXTRA_ES_PACIENTE, false);
+
         // Marcamos como visto por seguridad también al abrirse
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        String uid = (user != null) ? user.getUid() : "invitado";
         getSharedPreferences(PREFS_TUTORIAL, MODE_PRIVATE)
                 .edit()
-                .putBoolean(CLAVE_VISTO + uid, true)
+                .putBoolean(claveVisto(esPaciente), true)
                 .apply();
 
-        cargarPasos();
+        if (esPaciente) {
+            cargarPasosPaciente();
+        } else {
+            cargarPasos();
+        }
 
         vpTutorial = findViewById(R.id.vpTutorial);
         indicadoresTutorial = findViewById(R.id.indicadoresTutorial);
         btnAnterior = findViewById(R.id.btnAnteriorTutorial);
         btnSiguiente = findViewById(R.id.btnSiguienteTutorial);
         MaterialButton btnSaltar = findViewById(R.id.btnSaltarTutorial);
+
+        if (esPaciente) {
+            btnSiguiente.setTextSize(22);
+            btnAnterior.setTextSize(22);
+            btnSaltar.setTextSize(20);
+        }
 
         vpTutorial.setAdapter(new PasosAdapter(pasos));
         dibujarIndicadores(0);
@@ -176,6 +202,31 @@ public class TutorialActivity extends AppCompatActivity {
                 "• Gráfica diaria con tomas hechas y olvidadas.\n• Filtra por rango de fechas o estado.\n• Puedes volver a ver este tutorial cuando quieras desde el Menú."
         ));
     }
+    /** Tutorial del paciente:  */
+    private void cargarPasosPaciente() {
+        pasos.clear();
+
+        pasos.add(new PasoTutorial(R.drawable.ic_logo_pastilla,
+                "¡Hola!",
+                "Te enseñamos a usar la app.", ""));
+
+        pasos.add(new PasoTutorial(R.drawable.ic_campana,
+                "El móvil te avisará",
+                "Abre el cajón que te diga y toma la pastilla.", ""));
+
+        pasos.add(new PasoTutorial(R.drawable.ic_toma_hecha,
+                "¿Ya la has tomado?",
+                "Pulsa «Ya me la he tomado».", ""));
+
+        pasos.add(new PasoTutorial(R.drawable.ic_toma_pendiente,
+                "¿Ahora no puedes?",
+                "Pulsa «Avísame en 5 minutos».", ""));
+
+        pasos.add(new PasoTutorial(R.drawable.ic_telefono,
+                "¿Necesitas ayuda?",
+                "Pulsa «Pedir ayuda».", ""));
+    }
+
 
     private void dibujarIndicadores(int seleccion) {
         indicadoresTutorial.removeAllViews();
@@ -239,6 +290,15 @@ public class TutorialActivity extends AppCompatActivity {
             holder.tvTitulo.setText(p.titulo);
             holder.tvDescripcion.setText(p.descripcion);
             holder.tvDetalle.setText(p.detalle);
+
+            if (esPaciente) {
+                holder.tvTitulo.setTextSize(32);
+                holder.tvDescripcion.setTextSize(26);
+                holder.tvDescripcion.setTextColor(
+                        ContextCompat.getColor(TutorialActivity.this, R.color.texto_principal));
+                // Sin recuadro blanco: solo título y una frase
+                holder.itemView.findViewById(R.id.cajaDetallePaso).setVisibility(View.GONE);
+            }
         }
 
         @Override
