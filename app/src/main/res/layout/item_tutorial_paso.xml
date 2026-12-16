@@ -31,11 +31,14 @@
                     android:id="@+id/tvEtiquetaPaso"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="32dp"
+                    android:gravity="center"
                     android:background="@drawable/bg_cajon_ahora"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="6dp"
+                    android:includeFontPadding="true"
                     android:text="PASO 1 DE 7"
-                    android:textColor="@color/azul_pillsense"
+                    android:textColor="@color/pestana_activa"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
