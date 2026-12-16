@@ -50,7 +50,9 @@ public final class BarraAcciones {
         // El contenedor azul oscuro llega hasta arriba del todo (por detrás de la barra de estado)
         ViewCompat.setOnApplyWindowInsetsListener(raiz, (v, insets) -> {
             Insets barras = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(barras.left, 0, barras.right, barras.bottom);
+            // Si el teclado está abierto, dejamos abajo su hueco para que no tape los campos
+            Insets teclado = insets.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(barras.left, 0, barras.right, Math.max(barras.bottom, teclado.bottom));
             contenedorBarra.setPadding(0, barras.top, 0, 0);
             return insets;
         });
