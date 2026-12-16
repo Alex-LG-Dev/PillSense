@@ -5,6 +5,17 @@
 
     <color name="fondo_pantalla">#000000</color>
     <color name="fondo_tarjeta">#0B1F37</color>
+    <!-- Tutorial: solo azules y blanco -->
+    <color name="fondo_tutorial">#0F2A4A</color>
+    <color name="texto_titulo_tutorial">#FFFFFF</color>
+    <color name="texto_descripcion_tutorial">#C9D8EA</color>
+    <color name="fondo_detalle_tutorial">#1B3A60</color>
+    <color name="texto_detalle_tutorial">#FFFFFF</color>
+    <color name="acento_tutorial">#3B7DD8</color>
+    <color name="fondo_etiqueta_tutorial">#0F2A4A</color>
+    <color name="texto_etiqueta_tutorial">#9DBDE0</color>
+    <color name="punto_inactivo_tutorial">#3A5578</color>
+    <color name="texto_saltar_tutorial">#9DBDE0</color>
     <color name="texto_principal">#FFFFFF</color>
     <color name="texto_secundario">#9AA8B8</color>
     <color name="aviso_stock">@color/verde_menta</color>

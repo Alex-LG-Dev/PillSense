@@ -22,6 +22,17 @@
     <!-- Colores según el tema -->
     <color name="fondo_pantalla">@color/white</color>
     <color name="fondo_tarjeta">@color/niebla</color>
+    <!-- Tutorial (modo claro): solo azules y blanco -->
+    <color name="fondo_tutorial">#DCE8F5</color>
+    <color name="texto_titulo_tutorial">@color/azul_noche</color>
+    <color name="texto_descripcion_tutorial">#2F4A66</color>
+    <color name="fondo_detalle_tutorial">@color/white</color>
+    <color name="texto_detalle_tutorial">@color/azul_noche</color>
+    <color name="acento_tutorial">@color/azul_pillsense</color>
+    <color name="fondo_etiqueta_tutorial">@color/white</color>
+    <color name="texto_etiqueta_tutorial">@color/azul_pillsense</color>
+    <color name="punto_inactivo_tutorial">#A9BED6</color>
+    <color name="texto_saltar_tutorial">@color/azul_medio</color>
     <color name="texto_principal">@color/azul_noche</color>
     <color name="texto_secundario">@color/gris_pizarra</color>
     <color name="aviso_stock">@color/verde_bosque</color>
