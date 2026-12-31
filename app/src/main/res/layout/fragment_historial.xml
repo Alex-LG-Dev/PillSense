@@ -119,6 +119,22 @@
                 app:cornerRadius="16dp"
                 tools:text="Hasta: 7 nov" />
         </LinearLayout>
+        <!-- 3.2 FILTRO POR MEDICAMENTO (T122) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMedicamento"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:maxLines="1"
+            android:text="Medicamento: Todos"
+            android:textAllCaps="false"
+            android:textColor="@color/texto_principal"
+            android:textSize="15sp"
+            app:backgroundTint="@color/fondo_tarjeta"
+            app:cornerRadius="16dp" />
 
         <!-- 3.5 GRÁFICA DE TOMAS HECHAS Y OLVIDADAS POR DÍA (T102) -->
         <com.google.android.material.card.MaterialCardView
