@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- T128: el móvil del cuidador tiene poca batería -->
+    <string name="bateria_baja_titulo">Tu móvil tiene poca batería</string>
+    <string name="bateria_baja_texto">Cárgalo pronto: si se apaga, podrías perder avisos del pastillero.</string>
+</resources>

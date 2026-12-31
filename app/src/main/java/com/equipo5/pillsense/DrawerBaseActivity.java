@@ -85,6 +85,7 @@ public class DrawerBaseActivity extends AppCompatActivity {
         PacienteActivo.olvidar(this);
         mAuth.signOut();
         ProximaTomaWidget.sesionCerrada(this);   // T130
+        AvisoBateria.sesionCerrada(this);   // T128
         SharedPreferences preferencias = getSharedPreferences("PillSensePrefs", Context.MODE_PRIVATE);
         preferencias.edit().putBoolean("mantener_sesion", false).apply();
 
