@@ -156,7 +156,10 @@
         <activity
             android:name=".AvisosActivity"
             android:exported="false" />
-
+        <!-- T125: el cuidador invita a un familiar -->
+        <activity
+            android:name=".InvitarFamiliarActivity"
+            android:exported="false" />
         <!-- Compartir el PDF del historial (T103). Solo da acceso a la carpeta
              historial_pdf de la caché, y únicamente a la App que elija el usuario -->
         <provider

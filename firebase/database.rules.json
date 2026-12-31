@@ -52,11 +52,24 @@
           }
         },
 
+        // FAMILIARES INVITADOS del paciente (T125): solo pueden mirar.
+        //  - Leer la lista: sus cuidadores.
+        //  - Añadirse: el propio invitado, con una invitación de ESTE paciente, sin usar,
+        //    sin caducar, para SU correo y marcándola como usada en el mismo guardado.
+        //  - Quitar: el invitado, el paciente o un cuidador.
+        "invitados": {
+          ".read": "auth != null && root.child('usuarios').child($uid).child('cuidadores').child(auth.uid).exists()",
+          "$invitadoUid": {
+            ".write": "auth != null && ((!newData.exists() && (auth.uid === $invitadoUid || root.child('usuarios').child($uid).child('cuidadores').child(auth.uid).exists())) || (auth.uid === $invitadoUid && newData.child('codigo').isString() && root.child('invitaciones').child(newData.child('codigo').val()).child('pacienteUid').val() === $uid && root.child('invitaciones').child(newData.child('codigo').val()).child('usado').val() === false && root.child('invitaciones').child(newData.child('codigo').val()).child('expira').val() > now && root.child('invitaciones').child(newData.child('codigo').val()).child('correo').val() === auth.token.email.toLowerCase() && newData.parent().parent().parent().parent().child('invitaciones').child(newData.child('codigo').val()).child('usado').val() === true))",
+            ".validate": "newData.hasChildren(['codigo', 'nombre'])"
+          }
+        },
+
         // PASTILLERO del paciente (T095): ID del pastillero vinculado.
         //  - Leer y cambiar: el paciente (ya lo tiene por $uid) y sus cuidadores.
         //  - Solo se puede poner un pastillero que esté vinculado a ESTE paciente.
         "pastillero": {
-          ".read": "auth != null && root.child('usuarios').child($uid).child('cuidadores').child(auth.uid).exists()",
+          ".read": "auth != null && (root.child('usuarios').child($uid).child('cuidadores').child(auth.uid).exists() || root.child('usuarios').child($uid).child('invitados').child(auth.uid).exists())",
           ".write": "auth != null && root.child('usuarios').child($uid).child('cuidadores').child(auth.uid).exists()",
           ".validate": "newData.isString() && newData.parent().parent().parent().child('vinculosPastillero').child(newData.val()).child('uid').val() === $uid"
         },
@@ -85,6 +98,31 @@
     },
 
     // ============================================================
+    // INVITACIONES DE FAMILIAR (T125): código de 8 letras y números
+    //  - Leer: cualquiera con sesión que sepa el código (no se pueden listar).
+    //  - Crear: un cuidador del paciente, sin usar y con caducidad de 8 días como mucho.
+    //  - Usar: una sola vez, sin caducar y con el MISMO correo de la invitación.
+    //  - Borrar: el cuidador que la creó.
+    // ============================================================
+    "invitaciones": {
+      "$codigo": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('cuidadorUid').val() === auth.uid && root.child('usuarios').child(newData.child('pacienteUid').val()).child('cuidadores').child(auth.uid).exists() && newData.child('usado').val() === false && newData.child('expira').val() > now && newData.child('expira').val() <= now + 691200000) || (data.exists() && newData.exists() && data.child('usado').val() === false && newData.child('usado').val() === true && newData.child('usadoPor').val() === auth.uid && data.child('expira').val() > now && data.child('correo').val() === auth.token.email.toLowerCase()) || (data.exists() && !newData.exists() && data.child('cuidadorUid').val() === auth.uid))",
+        ".validate": "$codigo.matches(/^[A-Z2-9]{8}$/) && newData.hasChildren(['pacienteUid', 'cuidadorUid', 'correo', 'creada', 'expira', 'usado'])",
+        "pacienteUid":    { ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val())" },
+        "cuidadorUid":    { ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val())" },
+        "correo":         { ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val())" },
+        "nombrePaciente": { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "nombreCuidador": { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "creada":         { ".validate": "newData.isNumber()" },
+        "expira":         { ".validate": "newData.isNumber() && (!data.exists() || data.val() === newData.val())" },
+        "usado":          { ".validate": "newData.isBoolean()" },
+        "usadoPor":       { ".validate": "newData.isString()" },
+        "$otro":          { ".validate": false }
+      }
+    },
+
+    // ============================================================
     // DATOS DE CADA PACIENTE: tomas, medicamentos y registros
     // Los pueden ver y cambiar:
     //  - el propio paciente, y
@@ -98,7 +136,7 @@
       "$uidPaciente": {
         // Indice para la consulta ordenada por hora que hace la app.
         ".indexOn": ["hora"],
-        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())",
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || root.child('usuarios').child($uidPaciente).child('invitados').child(auth.uid).exists())",
         ".write": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())"
       }
     },
@@ -107,7 +145,7 @@
     "medicamentos": {
       ".read": "auth != null && auth.uid === 'pasarela-pillsense'",
       "$uidPaciente": {
-        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())",
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || root.child('usuarios').child($uidPaciente).child('invitados').child(auth.uid).exists())",
         ".write": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())"
       }
     },
@@ -116,7 +154,7 @@
     // cuando se abre el cajón.
     "registros": {
       "$uidPaciente": {
-        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || auth.uid === 'pasarela-pillsense')",
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || root.child('usuarios').child($uidPaciente).child('invitados').child(auth.uid).exists() || auth.uid === 'pasarela-pillsense')",
         ".write": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || auth.uid === 'pasarela-pillsense')"
       }
     },
@@ -150,7 +188,7 @@
     "vinculosPastillero": {
       "$pastilleroId": {
         ".read": "auth != null && (auth.uid === 'pasarela-pillsense' || data.child('uid').val() === auth.uid || root.child('usuarios').child(data.child('uid').val()).child('cuidadores').child(auth.uid).exists())",
-                ".write": "auth != null && ((auth.uid === 'pasarela-pillsense' && !newData.exists()) || (newData.exists() && (newData.child('uid').val() === auth.uid || root.child('usuarios').child(newData.child('uid').val()).child('cuidadores').child(auth.uid).exists()) && root.child('codigosPastillero').child(newData.child('codigo').val()).child('pastilleroId').val() === $pastilleroId && root.child('codigosPastillero').child(newData.child('codigo').val()).child('expira').val() > now && !newData.parent().parent().child('codigosPastillero').child(newData.child('codigo').val()).exists()))",
+        ".write": "auth != null && ((auth.uid === 'pasarela-pillsense' && !newData.exists()) || (newData.exists() && (newData.child('uid').val() === auth.uid || root.child('usuarios').child(newData.child('uid').val()).child('cuidadores').child(auth.uid).exists()) && root.child('codigosPastillero').child(newData.child('codigo').val()).child('pastilleroId').val() === $pastilleroId && root.child('codigosPastillero').child(newData.child('codigo').val()).child('expira').val() > now && !newData.parent().parent().child('codigosPastillero').child(newData.child('codigo').val()).exists()))",
         ".validate": "newData.hasChildren(['uid', 'codigo'])",
         "uid":    { ".validate": "newData.isString()" },
         "codigo": { ".validate": "newData.isString()" },
@@ -174,6 +212,8 @@
         ".write": "auth != null && auth.uid === 'pasarela-pillsense'",
 
         "cajones": {
+          // T125: el paciente vinculado, sus cuidadores y sus invitados (la clave es el ID del pastillero)
+          ".read": "auth != null && (root.child('vinculosPastillero').child($uidPaciente).child('uid').val() === auth.uid || root.child('usuarios').child(root.child('vinculosPastillero').child($uidPaciente).child('uid').val()).child('cuidadores').child(auth.uid).exists() || root.child('usuarios').child(root.child('vinculosPastillero').child($uidPaciente).child('uid').val()).child('invitados').child(auth.uid).exists())",
           "$cajon": {
             // Solo existen los cajones del 1 al 4
             ".validate": "$cajon.matches(/^[1-4]$/)",
@@ -194,7 +234,7 @@
         //    el paciente que está ahora en vinculosPastillero.
         "estado": {
           "$uidEstado": {
-            ".read": "auth != null && (auth.uid === 'pasarela-pillsense' || (root.child('vinculosPastillero').child($uidPaciente).child('uid').val() === $uidEstado && (auth.uid === $uidEstado || root.child('usuarios').child($uidEstado).child('cuidadores').child(auth.uid).exists())))",
+            ".read": "auth != null && (auth.uid === 'pasarela-pillsense' || (root.child('vinculosPastillero').child($uidPaciente).child('uid').val() === $uidEstado && (auth.uid === $uidEstado || root.child('usuarios').child($uidEstado).child('cuidadores').child(auth.uid).exists() || root.child('usuarios').child($uidEstado).child('invitados').child(auth.uid).exists())))",
             ".validate": "$uidEstado === root.child('vinculosPastillero').child($uidPaciente).child('uid').val() && newData.hasChildren(['uid', 'estado', 'revisado']) && newData.child('uid').val() === $uidEstado",
             "uid":      { ".validate": "newData.isString() && newData.val() === $uidEstado" },
             "estado":   { ".validate": "newData.isString() && newData.val().matches(/^(conectado|desconectado|durmiendo)$/)" },
@@ -267,7 +307,7 @@
       }
     },
 
-        // ============================================================
+    // ============================================================
     // HISTORIAL DE AVISOS (T091)
     //   avisos/{paciente}/{id} = { tipo, texto, momento }
     //  - Leer: el paciente y sus cuidadores (pantalla Avisos).
@@ -276,7 +316,7 @@
     "avisos": {
       "$uidPaciente": {
         ".indexOn": ["momento"],
-        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists())",
+        ".read": "auth != null && (auth.uid === $uidPaciente || root.child('usuarios').child($uidPaciente).child('cuidadores').child(auth.uid).exists() || root.child('usuarios').child($uidPaciente).child('invitados').child(auth.uid).exists())",
         ".write": "auth != null && auth.uid === 'pasarela-pillsense'",
         "$idAviso": {
           ".validate": "newData.hasChildren(['tipo', 'texto', 'momento'])",
@@ -294,7 +334,7 @@
     //    botón "Hacer sonar el pastillero" (T098). Va con cajón 0.
     //  - La pasarela la puede leer y borrar (cuando ya la ha mandado).
     // ============================================================
-       "ordenesPastillero": {
+    "ordenesPastillero": {
       ".read": "auth != null && auth.uid === 'pasarela-pillsense'",
       "$uidPaciente": {
         ".read": "auth != null && (auth.uid === $uidPaciente || auth.uid === 'pasarela-pillsense')",

@@ -487,6 +487,7 @@ public class PacienteActivity extends AppCompatActivity {
     private void cerrarSesion() {
         cancelarTodasLasAlarmas();
         FirebaseAuth.getInstance().signOut();
+        Roles.olvidar(this);   // T125
         ProximaTomaWidget.sesionCerrada(this);   // T130
 
         SharedPreferences preferencias = getSharedPreferences("PillSensePrefs", Context.MODE_PRIVATE);

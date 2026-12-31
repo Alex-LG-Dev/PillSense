@@ -5,13 +5,19 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.GravityCompat;
@@ -45,6 +51,10 @@ public class PrincipalActivity extends AppCompatActivity {
             R.drawable.ic_pestana_pastillas,
             R.drawable.ic_pestana_historial
     };
+
+    // T125: posiciones de titulos e iconos que ve cada uno
+    private static final int[] PESTANAS_TODAS = {0, 1, 2, 3};
+    private static final int[] PESTANAS_INVITADO = {0, 3};   // solo Hoy e Historial
 
     private DrawerLayout drawerLayout;
     private NavigationView navigationView;
@@ -126,7 +136,7 @@ public class PrincipalActivity extends AppCompatActivity {
         configurarCabeceraMenu();
 
         if (navigationView != null) {
-             navigationView.setNavigationItemSelectedListener(item -> {
+            navigationView.setNavigationItemSelectedListener(item -> {
                 int id = item.getItemId();
                 if (id == R.id.nav_perfil) {
                     startActivity(new Intent(PrincipalActivity.this, PerfilActivity.class));
@@ -140,6 +150,10 @@ public class PrincipalActivity extends AppCompatActivity {
                     TutorialActivity.abrirManualmente(PrincipalActivity.this);
                 } else if (id == R.id.nav_ayuda) {
                     startActivity(new Intent(PrincipalActivity.this, ManualActivity.class));
+                } else if (id == R.id.nav_invitar_familiar) {   // T125
+                    startActivity(new Intent(PrincipalActivity.this, InvitarFamiliarActivity.class));
+                } else if (id == R.id.nav_codigo_invitacion) {   // T125
+                    pedirCodigoInvitacion();
                 } else if (id == R.id.nav_acerca_de) {
                     startActivity(new Intent(PrincipalActivity.this, AcercaDeActivity.class));
                 } else if (id == R.id.nav_cerrar_sesion) {
@@ -150,24 +164,38 @@ public class PrincipalActivity extends AppCompatActivity {
             });
         }
 
+        // T125: el familiar invitado solo ve las tomas, el historial y los avisos
+        boolean invitado = Roles.esInvitado(this);
+        int[] pestanas = invitado ? PESTANAS_INVITADO : PESTANAS_TODAS;
+        if (navigationView != null && invitado) {
+            int[] ocultas = {R.id.nav_mis_pacientes, R.id.nav_pastillero, R.id.nav_tutorial,
+                    R.id.nav_ayuda, R.id.nav_invitar_familiar};
+            for (int opcion : ocultas) {
+                navigationView.getMenu().findItem(opcion).setVisible(false);
+            }
+            navigationView.getMenu().findItem(R.id.nav_codigo_invitacion).setVisible(true);
+        }
+
         if (viewPager != null) {
-            viewPager.setAdapter(new PestanasAdapter(this));
+            viewPager.setAdapter(new PestanasAdapter(this, pestanas));
         }
 
         if (tabs != null && viewPager != null) {
             new TabLayoutMediator(tabs, viewPager, (tab, posicion) -> {
-                tab.setText(titulos[posicion]);
-                tab.setIcon(iconos[posicion]);
+                tab.setText(titulos[pestanas[posicion]]);
+                tab.setIcon(iconos[pestanas[posicion]]);
             }).attach();
         }
 
         if (viewPager != null) {
-            viewPager.setCurrentItem(
-                    getIntent().getIntExtra(EXTRA_PESTANA, PESTANA_HOY), false);
+            // T125: el invitado siempre empieza en "Hoy" (no tiene la pestaña Pastillero)
+            viewPager.setCurrentItem(invitado ? PESTANA_HOY
+                    : getIntent().getIntExtra(EXTRA_PESTANA, PESTANA_HOY), false);
         }
 
         // Muestra el tutorial solo la primera vez que entra este usuario (T107)
-        TutorialActivity.mostrarSiEsPrimeraVez(this);
+        // T125: el tutorial explica cosas que el familiar invitado no puede hacer
+        if (!invitado) TutorialActivity.mostrarSiEsPrimeraVez(this);
     }
 
     /** Pedir permiso para enseñar notificaciones (Android 13 o superior). */
@@ -266,8 +294,54 @@ public class PrincipalActivity extends AppCompatActivity {
         });
     }
 
+    /** T125: el familiar que ya tiene cuenta usa otro código de invitación. */
+    private void pedirCodigoInvitacion() {
+        EditText etCodigo = new EditText(this);
+        etCodigo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        etCodigo.setHint(R.string.hint_codigo_invitacion);
+        etCodigo.setGravity(Gravity.CENTER);
+
+        FrameLayout contenedor = new FrameLayout(this);
+        int margen = Math.round(24 * getResources().getDisplayMetrics().density);
+        contenedor.setPadding(margen, 0, margen, 0);
+        contenedor.addView(etCodigo);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.codigo_menu)
+                .setMessage(R.string.codigo_mensaje)
+                .setView(contenedor)
+                .setPositiveButton(R.string.codigo_usar, (d, w) ->
+                        usarCodigoInvitacion(etCodigo.getText().toString()))
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    private void usarCodigoInvitacion(String escrito) {
+        FirebaseUser yo = mAuth.getCurrentUser();
+        if (yo == null) return;
+
+        Invitaciones.canjear(escrito, yo, yo.getDisplayName(), error -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (error != null) {
+                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+                return;
+            }
+            // Se pasa a ver al paciente de esa invitación
+            Bd.ref("invitaciones").child(Invitaciones.limpiar(escrito)).get().addOnSuccessListener(inv -> {
+                if (isFinishing() || isDestroyed()) return;
+                String uidPaciente = inv.child("pacienteUid").getValue(String.class);
+                if (uidPaciente == null) return;
+                PacienteActivo.elegir(this, uidPaciente,
+                        inv.child("nombrePaciente").getValue(String.class));
+                Toast.makeText(this, R.string.codigo_hecho, Toast.LENGTH_SHORT).show();
+                recreate();   // vuelve a cargar las pestañas
+            });
+        });
+    }
+
     private void cerrarSesion() {
         PacienteActivo.olvidar(this);
+        Roles.olvidar(this);   // T125
         // Este móvil deja de recibir avisos de esta cuenta; después se cierra la sesión
         TokenFcm.borrar(this::terminarCierreSesion);
     }

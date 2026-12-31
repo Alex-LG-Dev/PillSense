@@ -126,7 +126,7 @@
             android:id="@+id/rgRol"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <RadioButton
                 android:id="@+id/rbPaciente"
@@ -142,12 +142,61 @@
                 android:id="@+id/rbCuidador"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:layout_marginStart="@dimen/espacio_grande"
                 android:buttonTint="@color/verde_menta"
                 android:text="@string/rol_cuidador"
                 android:textColor="@color/azul_noche"
                 android:textSize="@dimen/texto_pequeno" />
+
+            <!-- T125: familiar invitado -->
+            <RadioButton
+                android:id="@+id/rbInvitado"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:buttonTint="@color/verde_menta"
+                android:text="@string/rol_invitado"
+                android:textColor="@color/azul_noche"
+                android:textSize="@dimen/texto_pequeno" />
         </RadioGroup>
+
+        <!-- T125: solo se ve si se elige "Familiar invitado" -->
+        <LinearLayout
+            android:id="@+id/layoutCodigoInvitacion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:text="@string/label_codigo_invitacion"
+                android:textColor="@color/azul_noche"
+                android:textSize="@dimen/texto_pequeno" />
+
+            <EditText
+                android:id="@+id/etCodigoInvitacion"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/altura_campo"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:background="@drawable/bg_campos"
+                android:hint="@string/hint_codigo_invitacion"
+                android:importantForAutofill="no"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="9"
+                android:paddingHorizontal="@dimen/espacio_medio"
+                android:textColor="@color/azul_noche"
+                android:textColorHint="@color/gris_pizarra"
+                android:textSize="@dimen/texto_normal" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/ayuda_codigo_invitacion"
+                android:textColor="@color/gris_pizarra"
+                android:textSize="@dimen/texto_pequeno" />
+        </LinearLayout>
 
         <!-- Términos -->
         <CheckBox

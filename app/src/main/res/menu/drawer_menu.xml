@@ -25,6 +25,18 @@
             android:id="@+id/nav_ayuda"
             android:icon="@drawable/ic_menu_ayuda"
             android:title="@string/manual_titulo"/>
+        <!-- T125: solo cuidador -->
+        <item
+            android:id="@+id/nav_invitar_familiar"
+            android:icon="@drawable/ic_persona"
+            android:title="@string/invitar_titulo" />
+
+        <!-- T125: solo familiar invitado -->
+        <item
+            android:id="@+id/nav_codigo_invitacion"
+            android:icon="@drawable/ic_persona"
+            android:title="@string/codigo_menu"
+            android:visible="false" />
 
         <item
             android:id="@+id/nav_acerca_de"

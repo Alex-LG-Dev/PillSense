@@ -46,7 +46,7 @@ final class AvisoBateria {
     /** La App acaba de leer el rol del usuario. Sin rol se le trata como cuidador, igual que en Navegacion. */
     static synchronized void rolLeido(Context ctx, String uid, String rol) {
         if (uid == null || !uid.equals(uidSesion())) return;   // ha cerrado sesión mientras se leía
-        if ("paciente".equals(rol)) {
+        if ("paciente".equals(rol) || Roles.INVITADO.equals(rol)) {   // T125
             sesionCerrada(ctx);
             return;
         }

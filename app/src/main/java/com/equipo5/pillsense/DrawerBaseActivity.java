@@ -83,6 +83,7 @@ public class DrawerBaseActivity extends AppCompatActivity {
 
     private void cerrarSesion() {
         PacienteActivo.olvidar(this);
+        Roles.olvidar(this);   // T125
         mAuth.signOut();
         ProximaTomaWidget.sesionCerrada(this);   // T130
         AvisoBateria.sesionCerrada(this);   // T128

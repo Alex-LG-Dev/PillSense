@@ -55,6 +55,7 @@ public class TutorialActivity extends AppCompatActivity {
 
     /** Lanza el tutorial (del paciente o del cuidador) solo la primera vez. */
     public static void mostrarSiEsPrimeraVez(Context context, boolean esPaciente) {
+        if (Roles.esInvitado(context)) return;   // T125: el familiar no tiene tutorial
         String clave = claveVisto(esPaciente);
         SharedPreferences prefs = context.getSharedPreferences(PREFS_TUTORIAL, Context.MODE_PRIVATE);
         if (!prefs.getBoolean(clave, false)) {
