@@ -138,4 +138,16 @@
         app:cornerRadius="16dp"
         app:strokeColor="@color/white"
         app:strokeWidth="2dp" />
+
+    <!-- T129: solo se ve si se puede posponer con un gesto -->
+    <TextView
+        android:id="@+id/tvGestoPosponer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="24dp"
+        android:gravity="center"
+        android:text="@string/aviso_gesto_posponer"
+        android:textColor="@color/white"
+        android:textSize="18sp"
+        android:visibility="gone" />
 </LinearLayout>
