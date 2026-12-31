@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Invitar a un familiar (T125) -->
+<resources>
+    <!-- Comunes -->
+    <string name="cancelar">Cancelar</string>
+    <string name="cerrar">Cerrar</string>
+    <string name="error_correo_no_valido">Correo no válido</string>
+
+    <!-- Familiar invitado -->
+    <string name="rol_invitado">Familiar invitado (tengo un código)</string>
+    <string name="label_codigo_invitacion">Código de invitación</string>
+    <string name="hint_codigo_invitacion">ABCD-2345</string>
+    <string name="ayuda_codigo_invitacion">Te lo ha enviado el cuidador por correo. Regístrate con el MISMO correo al que te llegó.</string>
+    <string name="invitar_titulo">Invitar a un familiar</string>
+    <string name="invitar_paciente">Paciente: %1$s</string>
+    <string name="invitar_explicacion">El familiar recibirá los avisos de este paciente y podrá ver sus pastillas, pero no podrá cambiar nada.</string>
+    <string name="invitar_label_correo">Correo del familiar</string>
+    <string name="invitar_boton">Crear invitación</string>
+    <string name="invitar_creada">Invitación %1$s creada</string>
+    <string name="invitar_como_enviar">Ahora envíasela. Se abrirá tu app de correo con el mensaje ya escrito: solo tienes que pulsar Enviar.</string>
+    <string name="invitar_por_correo">Enviar por correo</string>
+    <string name="invitar_compartir">Otra app</string>
+    <string name="invitar_error">No se ha podido crear la invitación. Comprueba la conexión.</string>
+    <string name="invitar_sin_paciente">Primero elige un paciente en Mis pacientes.</string>
+    <string name="invitar_con_acceso">Familiares con acceso</string>
+    <string name="invitar_sin_invitados">Todavía no has invitado a nadie.</string>
+    <string name="invitar_quitar">Quitar</string>
+    <string name="invitar_quitar_titulo">¿Quitar a %1$s?</string>
+    <string name="invitar_quitar_mensaje">Dejará de recibir los avisos y de ver al paciente. Podrás invitarle otra vez.</string>
+    <string name="invitar_correo_asunto">%1$s te invita a PillSense</string>
+    <string name="invitar_correo_cuerpo">Hola:\n\n%1$s te invita a seguir a %2$s en PillSense, el pastillero inteligente. Recibirás los avisos de las tomas olvidadas y podrás ver sus pastillas, pero no cambiar nada.\n\n1. Instala la app PillSense.\n2. Pulsa Registrarse y elige \"Familiar invitado\".\n3. Regístrate con ESTE correo (%4$s).\n4. Escribe este código: %3$s\n\nEl código es de un solo uso y caduca en 7 días.</string>
+</resources>
