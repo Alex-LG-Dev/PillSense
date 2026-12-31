@@ -191,6 +191,18 @@ public class HistorialFragment extends Fragment {
                 .setNegativeButton("Cancelar", null)
                 .show();
     }
+    /** T122: las tomas del medicamento elegido, o todas si no se ha elegido ninguno. */
+    private List<Toma> tomasFiltradas() {
+        if (filtroMedicamento == null) return tomasProgramadas;
+        List<Toma> filtradas = new ArrayList<>();
+        for (Toma toma : tomasProgramadas) {
+            String nombre = toma.getNombreMedicamento();
+            if (nombre != null && nombre.trim().equalsIgnoreCase(filtroMedicamento)) {
+                filtradas.add(toma);
+            }
+        }
+        return filtradas;
+    }
     private void pintarBotones() {
         btnDesde.setText("Desde: " + formatoDiaMes.format(desde.getTime()));
         btnHasta.setText("Hasta: " + formatoDiaMes.format(hasta.getTime()));
@@ -301,7 +313,7 @@ public class HistorialFragment extends Fragment {
 
         // Las columnas son las horas distintas de los medicamentos del usuario
         TreeSet<String> horasOrdenadas = new TreeSet<>();
-        for (Toma toma : tomasProgramadas) {
+        for (Toma toma : tomasFiltradas()) {
             if (toma.getHora() != null) horasOrdenadas.add(toma.getHora());
         }
         List<String> horas = new ArrayList<>(horasOrdenadas);
@@ -341,7 +353,7 @@ public class HistorialFragment extends Fragment {
             int hechasDia = 0;
             int olvidadasDia = 0;
 
-            for (Toma toma : tomasProgramadas) {
+            for (Toma toma : tomasFiltradas()) {
                 int estado = estadoDeToma(toma, clave, esHoy);
                 if (estado == TOMADA || estado == TARDE) {
                     tomadas++;
@@ -427,7 +439,7 @@ public class HistorialFragment extends Fragment {
      */
     private void mostrarDetalle(Date fecha, String clave, String hora, boolean esHoy) {
         StringBuilder texto = new StringBuilder();
-        for (Toma toma : tomasProgramadas) {
+        for (Toma toma : tomasFiltradas()) {
             if (!hora.equals(toma.getHora())) continue;
 
             int estado = estadoDeToma(toma, clave, esHoy);
@@ -493,7 +505,7 @@ public class HistorialFragment extends Fragment {
         List<GraficaHistorialView.PuntoDia> puntos = new ArrayList<>();
         List<GeneradorPdfHistorial.Fila> filas = new ArrayList<>();
 
-        List<Toma> ordenadas = new ArrayList<>(tomasProgramadas);
+        List<Toma> ordenadas = new ArrayList<>(tomasFiltradas());
         ordenadas.sort((a, b) -> {
             String ha = a.getHora() == null ? "" : a.getHora();
             String hb = b.getHora() == null ? "" : b.getHora();
@@ -556,6 +568,7 @@ public class HistorialFragment extends Fragment {
                 + " al " + fechaLarga.format(hasta.getTime());
         String filtro = filtroEstado == TOMADAS ? "Tomadas"
                 : filtroEstado == OLVIDADAS ? "Olvidadas" : "Todas";
+        if (filtroMedicamento != null) filtro += " · Medicamento: " + filtroMedicamento;
         String generado = new SimpleDateFormat("dd/MM/yyyy HH:mm", es).format(new Date());
 
         exportador.exportar(new GeneradorPdfHistorial.Datos(uidCargado,
@@ -578,7 +591,7 @@ public class HistorialFragment extends Fragment {
     /** Estado de la celda de un día y una hora. Si hay varias tomas a esa hora, manda la peor. */
     private int estadoDe(String clave, String hora, boolean esHoy) {
         int peor = VACIA;
-        for (Toma toma : tomasProgramadas) {
+        for (Toma toma : tomasFiltradas()) {
             if (!hora.equals(toma.getHora())) continue;
             int estado = estadoDeToma(toma, clave, esHoy);
             if (estado > peor) peor = estado;
