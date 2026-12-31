@@ -8,6 +8,8 @@
 <full-backup-content>
     <!-- T130: las tomas del widget no salen del móvil -->
     <exclude domain="sharedpref" path="PillSenseWidget.xml"/>
+    <!-- T128: el aviso de batería es de este móvil -->
+    <exclude domain="sharedpref" path="PillSenseBateria.xml"/>
     <!--
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>

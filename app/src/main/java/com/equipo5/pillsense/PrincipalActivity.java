@@ -213,6 +213,10 @@ public class PrincipalActivity extends AppCompatActivity {
 
             if (tvRolMenu != null) {
                 dbUsuarios.child(currentUser.getUid()).child("rol").get().addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {   // T128: el aviso de batería es solo para el cuidador
+                        AvisoBateria.rolLeido(getApplicationContext(), currentUser.getUid(),
+                                task.getResult().getValue(String.class));
+                    }
                     if (task.isSuccessful() && task.getResult().exists()) {
                         String rol = task.getResult().getValue(String.class);
                         if (rol != null) {
@@ -271,6 +275,7 @@ public class PrincipalActivity extends AppCompatActivity {
     private void terminarCierreSesion() {
         mAuth.signOut();
         ProximaTomaWidget.sesionCerrada(this);   // T130
+        AvisoBateria.sesionCerrada(this);   // T128
         SharedPreferences preferencias = getSharedPreferences("PillSensePrefs", Context.MODE_PRIVATE);
         preferencias.edit().putBoolean("mantener_sesion", false).apply();
 

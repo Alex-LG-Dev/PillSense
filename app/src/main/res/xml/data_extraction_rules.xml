@@ -4,9 +4,10 @@
    for details.
 -->
 <data-extraction-rules>
-    <!-- T130: las tomas del widget no salen del móvil -->
+    <!-- T130: las tomas del widget no salen del móvil. T128: el aviso de batería tampoco -->
     <cloud-backup>
         <exclude domain="sharedpref" path="PillSenseWidget.xml"/>
+        <exclude domain="sharedpref" path="PillSenseBateria.xml"/>
         <!-- TODO: Use <include> and <exclude> to control what is backed up.
         <include .../>
         <exclude .../>
@@ -14,6 +15,7 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="PillSenseWidget.xml"/>
+        <exclude domain="sharedpref" path="PillSenseBateria.xml"/>
     </device-transfer>
     <!--
     <device-transfer>
