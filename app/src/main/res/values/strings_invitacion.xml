@@ -32,4 +32,8 @@
     <string name="invitar_correo_cuerpo">Hola:\n\n%1$s te invita a seguir a %2$s en PillSense, el pastillero inteligente. Recibirás los avisos de las tomas olvidadas y podrás ver sus pastillas, pero no cambiar nada.\n\n1. Instala la app PillSense.\n2. Pulsa Registrarse y elige \"Familiar invitado\".\n3. Regístrate con ESTE correo (%4$s).\n4. Escribe este código: %3$s\n\nEl código es de un solo uso y caduca en 7 días.</string>
     <string name="invitado_sin_tomas">No hay tomas pendientes para hoy.</string>
     <string name="invitado_sin_acceso">Ya no tienes acceso a este paciente. Habla con su cuidador.</string>
+    <string name="codigo_menu">Tengo un código de invitación</string>
+    <string name="codigo_mensaje">Escribe el código que te ha enviado el cuidador por correo.</string>
+    <string name="codigo_usar">Usar código</string>
+    <string name="codigo_hecho">¡Listo! Ya puedes ver al paciente.</string>
 </resources>

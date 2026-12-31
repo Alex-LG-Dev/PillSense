@@ -5,13 +5,19 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.GravityCompat;
@@ -146,6 +152,8 @@ public class PrincipalActivity extends AppCompatActivity {
                     startActivity(new Intent(PrincipalActivity.this, ManualActivity.class));
                 } else if (id == R.id.nav_invitar_familiar) {   // T125
                     startActivity(new Intent(PrincipalActivity.this, InvitarFamiliarActivity.class));
+                } else if (id == R.id.nav_codigo_invitacion) {   // T125
+                    pedirCodigoInvitacion();
                 } else if (id == R.id.nav_acerca_de) {
                     startActivity(new Intent(PrincipalActivity.this, AcercaDeActivity.class));
                 } else if (id == R.id.nav_cerrar_sesion) {
@@ -165,6 +173,7 @@ public class PrincipalActivity extends AppCompatActivity {
             for (int opcion : ocultas) {
                 navigationView.getMenu().findItem(opcion).setVisible(false);
             }
+            navigationView.getMenu().findItem(R.id.nav_codigo_invitacion).setVisible(true);
         }
 
         if (viewPager != null) {
@@ -282,6 +291,51 @@ public class PrincipalActivity extends AppCompatActivity {
                 recreate();
                 return;   // solo el primero
             }
+        });
+    }
+
+    /** T125: el familiar que ya tiene cuenta usa otro código de invitación. */
+    private void pedirCodigoInvitacion() {
+        EditText etCodigo = new EditText(this);
+        etCodigo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        etCodigo.setHint(R.string.hint_codigo_invitacion);
+        etCodigo.setGravity(Gravity.CENTER);
+
+        FrameLayout contenedor = new FrameLayout(this);
+        int margen = Math.round(24 * getResources().getDisplayMetrics().density);
+        contenedor.setPadding(margen, 0, margen, 0);
+        contenedor.addView(etCodigo);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.codigo_menu)
+                .setMessage(R.string.codigo_mensaje)
+                .setView(contenedor)
+                .setPositiveButton(R.string.codigo_usar, (d, w) ->
+                        usarCodigoInvitacion(etCodigo.getText().toString()))
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    private void usarCodigoInvitacion(String escrito) {
+        FirebaseUser yo = mAuth.getCurrentUser();
+        if (yo == null) return;
+
+        Invitaciones.canjear(escrito, yo, yo.getDisplayName(), error -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (error != null) {
+                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+                return;
+            }
+            // Se pasa a ver al paciente de esa invitación
+            Bd.ref("invitaciones").child(Invitaciones.limpiar(escrito)).get().addOnSuccessListener(inv -> {
+                if (isFinishing() || isDestroyed()) return;
+                String uidPaciente = inv.child("pacienteUid").getValue(String.class);
+                if (uidPaciente == null) return;
+                PacienteActivo.elegir(this, uidPaciente,
+                        inv.child("nombrePaciente").getValue(String.class));
+                Toast.makeText(this, R.string.codigo_hecho, Toast.LENGTH_SHORT).show();
+                recreate();   // vuelve a cargar las pestañas
+            });
         });
     }
 
