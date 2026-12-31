@@ -247,6 +247,7 @@ public class PacienteActivity extends AppCompatActivity {
         if (refTomas != null) refTomas.removeEventListener(escuchador);
         if (refRegistrosHoy != null) refRegistrosHoy.removeEventListener(escuchadorRegistros);
         reloj.removeCallbacks(cadaMinuto);
+        ProximaTomaWidget.pedirActualizacion(this);   // T130: al salir, el widget queda al día
         super.onStop();
     }
 
@@ -486,6 +487,7 @@ public class PacienteActivity extends AppCompatActivity {
     private void cerrarSesion() {
         cancelarTodasLasAlarmas();
         FirebaseAuth.getInstance().signOut();
+        ProximaTomaWidget.sesionCerrada(this);   // T130
 
         SharedPreferences preferencias = getSharedPreferences("PillSensePrefs", Context.MODE_PRIVATE);
         preferencias.edit().putBoolean("mantener_sesion", false).apply();

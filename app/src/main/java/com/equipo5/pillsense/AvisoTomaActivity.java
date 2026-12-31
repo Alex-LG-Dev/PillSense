@@ -147,6 +147,7 @@ public class AvisoTomaActivity extends AppCompatActivity {
                             Toast.makeText(app, "No se ha podido guardar. Inténtalo otra vez",
                                     Toast.LENGTH_LONG).show();
                         }
+                        ProximaTomaWidget.pedirActualizacion(app);   // T130
                     }
                 });
 

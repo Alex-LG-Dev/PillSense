@@ -240,6 +240,13 @@ public class PrincipalActivity extends AppCompatActivity {
         }
     }
 
+    /** T130: al salir de la App (o de esta pantalla), el widget se pone al día. */
+    @Override
+    protected void onStop() {
+        ProximaTomaWidget.pedirActualizacion(this);
+        super.onStop();
+    }
+
     /** Si todavía no ha elegido ninguno pero tiene pacientes, elegimos el primero automáticamente. */
     private void elegirPrimeroSiNoHayNinguno() {
         if (PacienteActivo.hayElegido(this)) return;
@@ -263,6 +270,7 @@ public class PrincipalActivity extends AppCompatActivity {
 
     private void terminarCierreSesion() {
         mAuth.signOut();
+        ProximaTomaWidget.sesionCerrada(this);   // T130
         SharedPreferences preferencias = getSharedPreferences("PillSensePrefs", Context.MODE_PRIVATE);
         preferencias.edit().putBoolean("mantener_sesion", false).apply();
 

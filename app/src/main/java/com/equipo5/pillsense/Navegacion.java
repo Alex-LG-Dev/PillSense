@@ -19,6 +19,7 @@ public final class Navegacion {
     public static void abrirPantallaInicio(Activity activity) {
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
         if (usuario == null) return;
+        ProximaTomaWidget.pedirActualizacion(activity);   // T130: acaba de entrar
 
         FirebaseDatabase.getInstance(DB_URL)
                 .getReference("usuarios").child(usuario.getUid()).child("rol")

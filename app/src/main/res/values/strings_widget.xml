@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- T130: widget de la pantalla de inicio -->
+    <string name="widget_nombre">Próxima toma</string>
+    <string name="widget_descripcion">La hora, el medicamento y el cajón de la próxima toma de hoy</string>
+    <string name="widget_toma_pendiente">Toma pendiente</string>
+    <string name="widget_titulo_paciente">%1$s · %2$s</string>
+    <string name="widget_cajon">Cajón %1$d</string>
+    <string name="widget_sin_cajon">Sin cajón</string>
+    <string name="widget_sin_nombre">Medicamento</string>
+
+    <string name="widget_cargando">Cargando…</string>
+    <string name="widget_sin_sesion">Inicia sesión para ver la próxima toma</string>
+    <string name="widget_sin_paciente">Elige un paciente en la App</string>
+    <string name="widget_sin_acceso">No tienes acceso a estas tomas. Abre la App</string>
+    <string name="widget_sin_datos">No hay datos de hoy. Abre la App para actualizar</string>
+    <string name="widget_sin_tomas">No hay tomas programadas</string>
+    <string name="widget_terminado">No quedan tomas hoy</string>
+
+    <string name="widget_sin_conexion">Sin conexión</string>
+    <string name="widget_pie_actualizado">Actualizado a las %1$s</string>
+    <string name="widget_pie_sin_conexion">Sin conexión · Datos de las %1$s</string>
+    <string name="widget_pie_viejo">Sin actualizar desde las %1$s</string>
+
+    <!-- Ejemplo de la lista de widgets de Android 12 o superior -->
+    <string name="widget_ejemplo_hora" translatable="false">14:00</string>
+    <string name="widget_ejemplo_medicamento">Paracetamol</string>
+    <string name="widget_ejemplo_cajon">Cajón 2</string>
+</resources>

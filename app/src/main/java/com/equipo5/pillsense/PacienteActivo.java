@@ -14,10 +14,12 @@ public final class PacienteActivo {
 
     /** El cuidador elige con qué paciente trabajar. */
     public static void elegir(Context ctx, String uidPaciente, String nombre) {
+        boolean cambia = uidPaciente != null && !uidPaciente.equals(uidElegido(ctx));
         prefs(ctx).edit()
                 .putString("uid", uidPaciente)
                 .putString("nombre", nombre)
                 .apply();
+        if (cambia) ProximaTomaWidget.pacienteCambiado(ctx);   // T130
     }
 
 
@@ -30,9 +32,15 @@ public final class PacienteActivo {
         return prefs(ctx).getString("uid", null) != null;
     }
 
+    /** Paciente que ha elegido el cuidador, o null si no ha elegido ninguno. */
+    static String uidElegido(Context ctx) {
+        return prefs(ctx).getString("uid", null);
+    }
+
     /** Al cerrar sesión: que el siguiente que entre en este móvil no vea al paciente de otro. */
     public static void olvidar(Context ctx) {
         prefs(ctx).edit().clear().apply();
+        ProximaTomaWidget.pacienteCambiado(ctx);   // T130: fuera del widget también
     }
 
 
