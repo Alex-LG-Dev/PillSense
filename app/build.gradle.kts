@@ -47,6 +47,8 @@ dependencies {
     implementation(libs.firebase.messaging)
     // Actualizar el widget con la App cerrada (T130)
     implementation(libs.work.runtime)
+    // Leer el nombre del medicamento en la foto de la caja (T132)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
     //Inicio de sesión con Google
     implementation("com.google.firebase:firebase-auth")
