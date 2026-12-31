@@ -41,4 +41,5 @@
 
     <!-- Splash screen (T031): azul cielo suave -->
     <color name="splash_fondo">#CFE2F5</color>
+    <color name="splash_texto">@color/azul_pillsense</color>
 </resources>

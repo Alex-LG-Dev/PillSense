@@ -126,4 +126,10 @@
     <string name="foto_sin_permiso">Sin permiso de cámara no se puede hacer la foto</string>
 
     <string name="avisos_titulo">Avisos</string>
+
+    <!-- Espera de conexión al abrir la App (T120) -->
+    <string name="espera_titulo">Esperando conexión</string>
+    <string name="espera_mensaje">No hemos podido conectar con PillSense. Comprueba tu conexión a internet. Entrarás automáticamente cuando vuelva.</string>
+    <string name="espera_reintentar">Reintentar</string>
+    <string name="espera_conectando">Conectando…</string>
 </resources>

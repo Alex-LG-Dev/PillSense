@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Cuidamos de ti" en la splash screen, con el color de texto de cada tema (T120) -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/splash_marca"
+    android:tint="@color/splash_texto" />

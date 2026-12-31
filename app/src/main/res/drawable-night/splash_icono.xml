@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono de la splash screen en modo oscuro (T120): el logo con su fondo azul y la caja verde y
+     blanca, porque la tapa azul del isotipo casi no se ve sobre un fondo oscuro. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/logo_pillsense"
+    android:insetLeft="26%"
+    android:insetTop="26%"
+    android:insetRight="26%"
+    android:insetBottom="26%" />

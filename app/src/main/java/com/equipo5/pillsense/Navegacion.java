@@ -25,6 +25,11 @@ public final class Navegacion {
                 .getReference("usuarios").child(usuario.getUid()).child("rol")
                 .get()
                 .addOnCompleteListener(task -> {
+                    // T120: si se giró o se cerró la pantalla de inicio mientras esperaba el rol,
+                    // no se abre otra vez (la pantalla nueva hace su propia consulta)
+                    if (activity instanceof MainActivity
+                            && (activity.isFinishing() || activity.isDestroyed())) return;
+
                     String rol = task.isSuccessful() ? task.getResult().getValue(String.class) : null;
                     Class<?> destino = "paciente".equals(rol)
                             ? PacienteActivity.class
