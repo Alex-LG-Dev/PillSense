@@ -31,6 +31,7 @@ public final class Navegacion {
                             && (activity.isFinishing() || activity.isDestroyed())) return;
 
                     String rol = task.isSuccessful() ? task.getResult().getValue(String.class) : null;
+                    if (task.isSuccessful()) Roles.guardar(activity, rol);   // T125
                     Class<?> destino = "paciente".equals(rol)
                             ? PacienteActivity.class
                             : PrincipalActivity.class;

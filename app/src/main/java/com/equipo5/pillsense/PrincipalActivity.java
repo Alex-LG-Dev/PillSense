@@ -268,6 +268,7 @@ public class PrincipalActivity extends AppCompatActivity {
 
     private void cerrarSesion() {
         PacienteActivo.olvidar(this);
+        Roles.olvidar(this);   // T125
         // Este móvil deja de recibir avisos de esta cuenta; después se cierra la sesión
         TokenFcm.borrar(this::terminarCierreSesion);
     }
