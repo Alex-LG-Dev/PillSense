@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
@@ -28,6 +29,7 @@ import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
+import com.google.android.gms.tasks.CancellationTokenSource;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -44,7 +46,8 @@ public class FarmaciasActivity extends AppCompatActivity implements OnMapReadyCa
     private static final int CODIGO_PERMISO_UBICACION = 119;
     // Ubicación por defecto si el usuario deniega el GPS (Gandía centro)
     private static final LatLng UBICACION_POR_DEFECTO = new LatLng(38.9675, -0.1815);
-    private static final int RADIO_BUSQUEDA_METROS = 2000; // 2 km alrededor
+    private static final int RADIO_BUSQUEDA_METROS = 5000; // 5 km para cubrir pueblos
+    private LatLng ultimaZonaBuscada = null;
 
     private GoogleMap mMap;
     private FusedLocationProviderClient fusedLocationClient;
@@ -111,6 +114,16 @@ public class FarmaciasActivity extends AppCompatActivity implements OnMapReadyCa
             return false;
         });
 
+        // Si el usuario mueve el mapa manualmente (incluso sin permiso de GPS),
+        // busca las farmacias reales de la nueva zona visible
+        mMap.setOnCameraIdleListener(() -> {
+            LatLng centroActual = mMap.getCameraPosition().target;
+            if (debeRecargarZona(centroActual)) {
+                ultimaZonaBuscada = centroActual;
+                cargarFarmaciasReales(centroActual, false);
+            }
+        });
+
         comprobarPermisoUbicacion();
     }
 
@@ -161,7 +174,10 @@ public class FarmaciasActivity extends AppCompatActivity implements OnMapReadyCa
                 .setTitle("Permiso de ubicación necesario")
                 .setMessage("Necesitamos tu ubicación para mostrarte en el mapa las farmacias más cercanas cuando se te acaben las pastillas.")
                 .setPositiveButton("Reintentar", (d, w) -> comprobarPermisoUbicacion())
-                .setNegativeButton("Ver mapa por defecto", (d, w) -> cargarFarmaciasReales(UBICACION_POR_DEFECTO))
+                .setNegativeButton("Ver mapa por defecto", (d, w) -> {
+                    ultimaZonaBuscada = UBICACION_POR_DEFECTO;
+                    cargarFarmaciasReales(UBICACION_POR_DEFECTO, true);
+                })
                 .show();
     }
 
@@ -175,7 +191,10 @@ public class FarmaciasActivity extends AppCompatActivity implements OnMapReadyCa
                     intent.setData(Uri.fromParts("package", getPackageName(), null));
                     startActivity(intent);
                 })
-                .setNegativeButton("Ver mapa por defecto", (d, w) -> cargarFarmaciasReales(UBICACION_POR_DEFECTO))
+                .setNegativeButton("Ver mapa por defecto", (d, w) -> {
+                    ultimaZonaBuscada = UBICACION_POR_DEFECTO;
+                    cargarFarmaciasReales(UBICACION_POR_DEFECTO, true);
+                })
                 .show();
     }
 
@@ -188,22 +207,57 @@ public class FarmaciasActivity extends AppCompatActivity implements OnMapReadyCa
                 .addOnSuccessListener(this, location -> {
                     if (location != null) {
                         LatLng miPos = new LatLng(location.getLatitude(), location.getLongitude());
-                        cargarFarmaciasReales(miPos);
+                        ultimaZonaBuscada = miPos;
+                        cargarFarmaciasReales(miPos, true);
                     } else {
-                        cargarFarmaciasReales(UBICACION_POR_DEFECTO);
+                        // Si no hay ubicación en caché, pedimos una lectura fresca del GPS
+                        CancellationTokenSource cts = new CancellationTokenSource();
+                        fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.getToken())
+                                .addOnSuccessListener(this, freshLocation -> {
+                                    if (freshLocation != null) {
+                                        LatLng miPos = new LatLng(freshLocation.getLatitude(), freshLocation.getLongitude());
+                                        ultimaZonaBuscada = miPos;
+                                        cargarFarmaciasReales(miPos, true);
+                                    } else {
+                                        Toast.makeText(this, "No se pudo obtener tu GPS. Mueve el mapa a tu zona.", Toast.LENGTH_LONG).show();
+                                        ultimaZonaBuscada = UBICACION_POR_DEFECTO;
+                                        cargarFarmaciasReales(UBICACION_POR_DEFECTO, true);
+                                    }
+                                })
+                                .addOnFailureListener(e -> {
+                                    ultimaZonaBuscada = UBICACION_POR_DEFECTO;
+                                    cargarFarmaciasReales(UBICACION_POR_DEFECTO, true);
+                                });
                     }
                 })
-                .addOnFailureListener(e -> cargarFarmaciasReales(UBICACION_POR_DEFECTO));
+                .addOnFailureListener(e -> {
+                    ultimaZonaBuscada = UBICACION_POR_DEFECTO;
+                    cargarFarmaciasReales(UBICACION_POR_DEFECTO, true);
+                });
+    }
+
+    private boolean debeRecargarZona(LatLng nuevoCentro) {
+        if (ultimaZonaBuscada == null) return false;
+        float[] distancia = new float[1];
+        android.location.Location.distanceBetween(
+                ultimaZonaBuscada.latitude, ultimaZonaBuscada.longitude,
+                nuevoCentro.latitude, nuevoCentro.longitude,
+                distancia
+        );
+        // Solo vuelve a consultar a la API si se ha desplazado más de 1.5 km
+        return distancia[0] > 1500;
     }
 
     /**
-     * Consulta farmacias REALES en OpenStreetMap (Overpass API) en un radio de 2 km.
+     * Consulta farmacias REALES en OpenStreetMap (Overpass API) en un radio de 5 km.
      * No requiere API Key adicional ni costes de facturación.
      */
-    private void cargarFarmaciasReales(LatLng centro) {
+    private void cargarFarmaciasReales(LatLng centro, boolean moverCamara) {
         if (mMap == null) return;
         mMap.clear();
-        mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(centro, 15f));
+        if (moverCamara) {
+            mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(centro, 14f));
+        }
 
         new Thread(() -> {
             try {
@@ -267,7 +321,7 @@ public class FarmaciasActivity extends AppCompatActivity implements OnMapReadyCa
                     }
 
                     if (contador == 0) {
-                        Toast.makeText(this, "No se encontraron farmacias en 2 km", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "No se encontraron farmacias en 5 km", Toast.LENGTH_SHORT).show();
                     }
                 });
 
