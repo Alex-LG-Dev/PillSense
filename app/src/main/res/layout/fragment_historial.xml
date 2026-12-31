@@ -134,7 +134,10 @@
             android:textColor="@color/texto_principal"
             android:textSize="15sp"
             app:backgroundTint="@color/fondo_tarjeta"
-            app:cornerRadius="16dp" />
+            app:cornerRadius="16dp"
+            app:icon="@drawable/ic_chevron_abajo"
+            app:iconGravity="end"
+            app:iconTint="@color/texto_principal" />
 
         <!-- 3.5 GRÁFICA DE TOMAS HECHAS Y OLVIDADAS POR DÍA (T102) -->
         <com.google.android.material.card.MaterialCardView
