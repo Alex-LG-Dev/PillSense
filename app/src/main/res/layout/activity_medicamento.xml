@@ -44,20 +44,18 @@
                     app:tint="@color/texto_secundario" />
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Botones para elegir la foto -->
+            <!-- Botones para escanear la caja o elegir la foto -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/espacio_pequeno"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCamara"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="@dimen/altura_campo"
-                    android:layout_marginEnd="@dimen/espacio_pequeno"
-                    android:layout_weight="1"
                     android:text="@string/med_camara"
                     android:textAllCaps="false"
                     android:textColor="@color/texto_principal"
@@ -68,10 +66,9 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnGaleria"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="@dimen/altura_campo"
-                    android:layout_marginStart="@dimen/espacio_pequeno"
-                    android:layout_weight="1"
+                    android:layout_marginTop="@dimen/espacio_pequeno"
                     android:text="@string/med_galeria"
                     android:textAllCaps="false"
                     android:textColor="@color/texto_principal"

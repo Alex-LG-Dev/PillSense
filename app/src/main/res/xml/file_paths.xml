@@ -5,4 +5,8 @@
     <cache-path
         name="historial_pdf"
         path="historial_pdf/" />
+    <!-- Foto de la caja del medicamento, para leer el nombre (T132) -->
+    <cache-path
+        name="fotos_caja"
+        path="fotos_caja/" />
 </paths>

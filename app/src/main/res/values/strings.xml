@@ -49,7 +49,10 @@
     <string name="med_titulo_nuevo">Nuevo medicamento</string>
     <string name="med_titulo_editar">Editar medicamento</string>
     <string name="med_foto">Foto del medicamento</string>
-    <string name="med_camara">Hacer foto</string>
+    <string name="med_camara">Escanear la caja (nombre y dosis)</string>
+    <string name="med_leyendo">Leyendo la caja…</string>
+    <string name="med_caja_leida">Comprueba el nombre y escribe la dosis</string>
+    <string name="med_caja_no_leida">No se ha podido leer el nombre. Escríbelo a mano</string>
     <string name="med_galeria">Elegir de galería</string>
     <string name="med_nombre">Nombre</string>
     <string name="med_nombre_hint">Ej. Omeprazol</string>

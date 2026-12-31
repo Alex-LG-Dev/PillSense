@@ -3,6 +3,7 @@ package com.equipo5.pillsense;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -27,10 +28,13 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import android.view.View;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.io.File;
 
 /** Pantalla para añadir un medicamento. Se guarda en medicamentos/{uid}/{id} de Realtime Database. */
 public class MedicamentoActivity extends AppCompatActivity {
@@ -63,10 +67,10 @@ public class MedicamentoActivity extends AppCompatActivity {
     private String idEditando;
     private ImageView ivFoto;
 
-    // Abre la cámara y devuelve la foto (en pequeño)
-    private final ActivityResultLauncher<Void> lanzarCamara =
-            registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), foto -> {
-                if (foto != null) ponerFoto(foto);
+    // Abre la cámara y guarda la foto en grande, para poder leer el texto de la caja (T132)
+    private final ActivityResultLauncher<Uri> lanzarCamara =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), hecha -> {
+                if (hecha) leerCaja();
             });
 
     // Abre el selector de fotos de Android (no necesita permisos)
@@ -79,7 +83,7 @@ public class MedicamentoActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String> pedirPermisoCamara =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), aceptado -> {
                 if (aceptado) {
-                    lanzarCamara.launch(null);
+                    lanzarCamara.launch(uriFotoCaja());
                 } else {
                     Toast.makeText(this, R.string.foto_sin_permiso, Toast.LENGTH_LONG).show();
                 }
@@ -119,7 +123,7 @@ public class MedicamentoActivity extends AppCompatActivity {
         findViewById(R.id.btnCamara).setOnClickListener(v -> {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
                     == PackageManager.PERMISSION_GRANTED) {
-                lanzarCamara.launch(null);
+                lanzarCamara.launch(uriFotoCaja());
             } else {
                 pedirPermisoCamara.launch(Manifest.permission.CAMERA);
             }
@@ -263,7 +267,31 @@ public class MedicamentoActivity extends AppCompatActivity {
         sugerenciaElegida = new MedicamentoComun(nombre, dosis, estado.getString(ESTADO_FORMA_COMUN, ""));
         tvAvisoDosis.setVisibility(View.VISIBLE);
     }
+    /** T132: dónde guarda la cámara la foto de la caja. Siempre es el mismo archivo temporal. */
+    private Uri uriFotoCaja() {
+        File carpeta = new File(getCacheDir(), "fotos_caja");
+        carpeta.mkdirs();
+        return FileProvider.getUriForFile(this, getPackageName() + ".fileprovider",
+                new File(carpeta, "caja.jpg"));
+    }
 
+    /** T132: enseña la foto de la caja y rellena el nombre. La dosis se escribe a mano. */
+    private void leerCaja() {
+        Uri uri = uriFotoCaja();
+        ponerFoto(FotoUtils.leerDeGaleria(this, uri));
+        Toast.makeText(this, R.string.med_leyendo, Toast.LENGTH_SHORT).show();
+
+        LectorCaja.leerNombre(this, uri, nombre -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (nombre.isEmpty()) {
+                Toast.makeText(this, R.string.med_caja_no_leida, Toast.LENGTH_LONG).show();
+                return;
+            }
+            etNombre.setText(nombre, false); // false: no abre la lista de comunes
+            etNombre.setError(null);
+            Toast.makeText(this, R.string.med_caja_leida, Toast.LENGTH_LONG).show();
+        });
+    }
     /** Guarda la foto elegida en Base64 y la enseña en la tarjeta. */
     private void ponerFoto(Bitmap foto) {
         if (foto == null) {
