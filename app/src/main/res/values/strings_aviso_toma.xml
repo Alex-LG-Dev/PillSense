@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- T129: posponer el aviso con un gesto -->
+    <string name="aviso_gesto_posponer">También puedes agitar el móvil o ponerlo boca abajo</string>
+</resources>

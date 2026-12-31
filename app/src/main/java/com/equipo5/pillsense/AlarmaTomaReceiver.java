@@ -32,6 +32,7 @@ public class AlarmaTomaReceiver extends BroadcastReceiver {
         abrir.putExtra(AvisoTomaActivity.EXTRA_HORA, hora);
         abrir.putExtra(AvisoTomaActivity.EXTRA_MEDICAMENTO, medicamento);
         abrir.putExtra(AvisoTomaActivity.EXTRA_CAJON, cajon);
+        abrir.putExtra(AvisoTomaActivity.EXTRA_ES_ALARMA, true);   // T129
         abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
         PendingIntent alPulsar = PendingIntent.getActivity(ctx, idToma.hashCode(), abrir,

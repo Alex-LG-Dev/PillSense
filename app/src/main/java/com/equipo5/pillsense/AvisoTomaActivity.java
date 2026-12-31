@@ -2,6 +2,10 @@ package com.equipo5.pillsense;
 
 import android.content.Context;
 import android.content.Intent;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -42,6 +46,8 @@ public class AvisoTomaActivity extends AppCompatActivity {
     public static final String EXTRA_HORA = "hora";
     public static final String EXTRA_MEDICAMENTO = "medicamento";
     public static final String EXTRA_CAJON = "cajon";
+    /** true si la abre una alarma que está sonando (y no la tarjeta de Inicio) */
+    public static final String EXTRA_ES_ALARMA = "esAlarma";
 
     private static final String[] FRANJAS = {"Mañana", "Mediodía", "Tarde", "Noche"};
 
@@ -56,6 +62,23 @@ public class AvisoTomaActivity extends AppCompatActivity {
     // Datos de la toma (se rellenan en onCreate y los usan los botones)
     private String idToma, hora, medicamento;
     private int cajon;
+
+    // Ya se ha pospuesto o marcado como tomada: ni otro toque ni el sensor pueden repetirlo
+    private boolean avisoAtendido;
+
+    // T129: posponer agitando el móvil o poniéndolo boca abajo
+    private SensorManager sensores;
+    private Sensor acelerometro;   // null = no se escucha (no es una alarma o el móvil no tiene)
+    private DetectorGestoPosponer detector;
+    private final SensorEventListener escuchadorGesto = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            alMoverse(e.timestamp, e.values[0], e.values[1], e.values[2]);
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int precision) { }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -104,6 +127,7 @@ public class AvisoTomaActivity extends AppCompatActivity {
         if (yaEsLaHora) {
             btnTomada.setOnClickListener(v -> marcarComoTomada());
             btnRecordar.setOnClickListener(v -> recordarLuego());
+            prepararGesto();
         } else {
             // Todavía no es la hora: solo informamos
             ((TextView) findViewById(R.id.tvEsHora)).setText("Tu próxima pastilla");
@@ -114,9 +138,52 @@ public class AvisoTomaActivity extends AppCompatActivity {
 
 
     }
+
+    // ---------- T129: posponer con un gesto ----------
+
+    private void prepararGesto() {
+        if (idToma == null || !getIntent().getBooleanExtra(EXTRA_ES_ALARMA, false)) return;
+        sensores = getSystemService(SensorManager.class);
+        acelerometro = sensores == null ? null : sensores.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        // Sin acelerómetro no se ofrece el gesto: queda el botón, como siempre
+        if (acelerometro != null) findViewById(R.id.tvGestoPosponer).setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (acelerometro == null || avisoAtendido) return;
+        detector = new DetectorGestoPosponer();   // de cero: no vale medio gesto de antes
+        sensores.registerListener(escuchadorGesto, acelerometro, SensorManager.SENSOR_DELAY_GAME);
+    }
+
+    @Override
+    protected void onPause() {
+        dejarDeEscuchar();   // al cerrar el aviso, apagar la pantalla o cambiar de App
+        super.onPause();
+    }
+
+    private void dejarDeEscuchar() {
+        detector = null;
+        if (sensores != null) sensores.unregisterListener(escuchadorGesto);
+    }
+
+    void alMoverse(long nanos, float x, float y, float z) {
+        if (detector != null && detector.procesar(nanos, x, y, z)) recordarLuego();
+    }
+
+    /** @return false si este aviso ya estaba atendido */
+    private boolean atender() {
+        if (avisoAtendido) return false;
+        avisoAtendido = true;
+        dejarDeEscuchar();
+        return true;
+    }
+
     private void marcarComoTomada() {
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
         if (usuario == null || idToma == null) return;
+        if (!atender()) return;
 
         String hoy = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
         Map<String, Object> registro = new HashMap<>();
@@ -166,6 +233,7 @@ public class AvisoTomaActivity extends AppCompatActivity {
     }
 
     private void recordarLuego() {
+        if (!atender()) return;
         AlarmasToma.posponer(this, idToma, hora, medicamento, cajon, SEGUNDOS_POSPONER);
         enviarOrdenPastillero("posponer", cajon);   // T115: el pastillero también pospone
         NotificationManagerCompat.from(this).cancel(idToma.hashCode());

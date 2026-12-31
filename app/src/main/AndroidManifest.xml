@@ -137,8 +137,10 @@
             android:exported="false" />
 
         <!-- Aviso de toma: "Es hora de tu pastilla"  -->
+        <!-- configChanges (T129): si la pantalla gira al mover el móvil, no se corta el gesto -->
         <activity
             android:name=".AvisoTomaActivity"
+            android:configChanges="orientation|screenSize|screenLayout"
             android:exported="false" />
 
         <!-- Mi código: el paciente se lo da a sus cuidadores para vincularse -->
