@@ -18,6 +18,10 @@ public class ManualActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (Roles.esInvitado(this)) {   // T125: el familiar no tiene manual
+            finish();
+            return;
+        }
         BarraAcciones.prepararVentana(this);
         setContentView(R.layout.activity_manual);
         BarraAcciones.configurar(this, R.string.manual_titulo, true, 0);
