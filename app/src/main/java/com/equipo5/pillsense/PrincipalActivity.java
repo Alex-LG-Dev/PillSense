@@ -140,6 +140,8 @@ public class PrincipalActivity extends AppCompatActivity {
                     TutorialActivity.abrirManualmente(PrincipalActivity.this);
                 } else if (id == R.id.nav_ayuda) {
                     startActivity(new Intent(PrincipalActivity.this, ManualActivity.class));
+                } else if (id == R.id.nav_invitar_familiar) {   // T125
+                    startActivity(new Intent(PrincipalActivity.this, InvitarFamiliarActivity.class));   // T125
                 } else if (id == R.id.nav_acerca_de) {
                     startActivity(new Intent(PrincipalActivity.this, AcercaDeActivity.class));
                 } else if (id == R.id.nav_cerrar_sesion) {
@@ -149,7 +151,15 @@ public class PrincipalActivity extends AppCompatActivity {
                 return true;
             });
         }
+        // T125: el familiar invitado no puede invitar a otros
+        if (navigationView != null) {
+            navigationView.getMenu().findItem(R.id.nav_invitar_familiar)
+                    .setVisible(!Roles.esInvitado(this));
+        }
 
+        if (viewPager != null) {
+            viewPager.setAdapter(new PestanasAdapter(this));
+        }
         if (viewPager != null) {
             viewPager.setAdapter(new PestanasAdapter(this));
         }

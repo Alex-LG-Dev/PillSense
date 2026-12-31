@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    android:orientation="vertical">
+
+    <include layout="@layout/app_bar" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/margen_pantalla">
+
+            <TextView
+                android:id="@+id/tvPacienteInvitar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_cabecera"
+                android:padding="@dimen/espacio_medio"
+                android:textColor="@color/white"
+                android:textSize="@dimen/texto_normal"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_medio"
+                android:text="@string/invitar_explicacion"
+                android:textColor="@color/azul_noche"
+                android:textSize="@dimen/texto_normal" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_medio"
+                android:text="@string/invitar_label_correo"
+                android:textColor="@color/azul_noche"
+                android:textSize="@dimen/texto_pequeno" />
+
+            <EditText
+                android:id="@+id/etCorreoInvitado"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/altura_campo"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:background="@drawable/bg_campos"
+                android:hint="@string/hint_correo"
+                android:importantForAutofill="no"
+                android:inputType="textEmailAddress"
+                android:paddingHorizontal="@dimen/espacio_medio"
+                android:textColor="@color/azul_noche"
+                android:textColorHint="@color/gris_pizarra"
+                android:textSize="@dimen/texto_normal" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCrearInvitacion"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/altura_boton"
+                android:layout_marginTop="@dimen/espacio_medio"
+                android:text="@string/invitar_boton"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="@dimen/texto_boton"
+                android:textStyle="bold"
+                app:backgroundTint="@color/verde_menta"
+                app:cornerRadius="@dimen/radio_esquina" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_grande"
+                android:text="@string/invitar_con_acceso"
+                android:textColor="@color/azul_noche"
+                android:textSize="@dimen/texto_boton"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/listaInvitados"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/tvSinInvitados"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:text="@string/invitar_sin_invitados"
+                android:textColor="@color/gris_pizarra"
+                android:textSize="@dimen/texto_normal" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
