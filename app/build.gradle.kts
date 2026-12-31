@@ -38,7 +38,7 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation(libs.material)
 
-    //Splash screen (T031)
+    // Splash screen (T031)
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
@@ -50,13 +50,13 @@ dependencies {
     // Leer el nombre del medicamento en la foto de la caja (T132)
     implementation("com.google.mlkit:text-recognition:16.0.1")
 
-    //Inicio de sesión con Google
+    // Inicio de sesión con Google
     implementation("com.google.firebase:firebase-auth")
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
-    //Inicio de sesion con Facebook
+    // Inicio de sesion con Facebook
     implementation("com.facebook.android:facebook-login:17.0.0")
 
     testImplementation(libs.junit)
@@ -64,4 +64,8 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
 
     implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // Mapa de farmacias cercanas (Google Maps + GPS) (T119)
+    implementation("com.google.android.gms:play-services-maps:19.0.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }
