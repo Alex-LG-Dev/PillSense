@@ -4,6 +4,10 @@
     <!-- Notificaciones de las tomas (desde Android 13 hay que pedírselas al usuario) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Ubicación para mostrar farmacias cercanas en el mapa -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <!-- Alarmas exactas, para avisar a la hora justa de cada toma -->
     <!-- Android 13 o superior: se concede solo, sin preguntar -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -61,6 +65,16 @@
         <meta-data
             android:name="com.facebook.sdk.ClientToken"
             android:value="@string/facebook_client_token" />
+        <!-- T119: API Key de Google Maps (sustituye TU_API_KEY_AQUI por la real) -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyADkfBGWid4a9KgwwLwqST5-x6ve6nnEyo" />
+
+        <!-- T119: Mapa de farmacias cercanas -->
+        <activity
+            android:name=".FarmaciasActivity"
+            android:exported="false"
+            android:parentActivityName=".PrincipalActivity" />
 
         <!-- Pantalla Acerca de (se abre desde el menú de la barra de acciones) -->
         <activity

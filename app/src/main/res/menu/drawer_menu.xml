@@ -17,6 +17,11 @@
             android:title="Mi pastillero" />
 
         <item
+            android:id="@+id/nav_farmacias"
+            android:icon="@drawable/ic_pestana_pastillas"
+            android:title="Farmacias cercanas" />
+
+        <item
             android:id="@+id/nav_tutorial"
             android:icon="@drawable/ic_pestana_pastillero"
             android:title="Tutorial de la App" />

@@ -158,6 +158,8 @@ public class PrincipalActivity extends AppCompatActivity {
                     startActivity(new Intent(PrincipalActivity.this, AcercaDeActivity.class));
                 } else if (id == R.id.nav_cerrar_sesion) {
                     cerrarSesion();
+                } else if (id == R.id.nav_farmacias) {   // T119
+                    startActivity(new Intent(PrincipalActivity.this, FarmaciasActivity.class));
                 }
                 drawerLayout.closeDrawer(GravityCompat.START);
                 return true;
