@@ -626,15 +626,14 @@ public class Pasarela {
     private static void enviarACuidadores(String uidPaciente, String idToma, String medicamento,
                                           String hora, String fecha) throws Exception {
         DataSnapshot paciente = leer(bd.child("usuarios").child(uidPaciente));
-        DataSnapshot cuidadores = paciente.child("cuidadores");
-        if (!cuidadores.hasChildren()) return;
+        List<String> destinatarios = destinatarios(paciente);   // T125: cuidadores + familiares
+        if (destinatarios.isEmpty()) return;
 
         String rutaEnviados = "avisosOlvidadas/" + uidPaciente + "/" + fecha + "/" + idToma;
         DataSnapshot yaEnviados = leer(bd.child(rutaEnviados));
         String nombrePaciente = texto(paciente.child("nombre").getValue(String.class));
 
-        for (DataSnapshot cuidador : cuidadores.getChildren()) {
-            String uidCuidador = cuidador.getKey();
+        for (String uidCuidador : destinatarios) {
             List<String> pendientes = new ArrayList<>();
             for (DataSnapshot token : leer(bd.child("usuarios").child(uidCuidador).child("fcmTokens")).getChildren()) {
                 if (!yaEnviados.hasChild(token.getKey())) pendientes.add(token.getKey());
@@ -675,7 +674,15 @@ public class Pasarela {
                     + respuesta.getSuccessCount() + "/" + pendientes.size() + " avisos a " + uidCuidador);
         }
     }
-
+    /** T125: a quién se avisa: los cuidadores del paciente y sus familiares invitados. */
+    private static List<String> destinatarios(DataSnapshot paciente) {
+        List<String> uids = new ArrayList<>();
+        for (DataSnapshot c : paciente.child("cuidadores").getChildren()) uids.add(c.getKey());
+        for (DataSnapshot i : paciente.child("invitados").getChildren()) {
+            if (!uids.contains(i.getKey())) uids.add(i.getKey());
+        }
+        return uids;
+    }
     /** Lectura de una sola vez, esperando el resultado (como mucho 10 s). */
     private static DataSnapshot leer(DatabaseReference ref) throws Exception {
         CompletableFuture<DataSnapshot> resultado = new CompletableFuture<>();
@@ -912,9 +919,7 @@ public class Pasarela {
         DataSnapshot paciente = leer(bd.child("usuarios").child(uidPaciente));
         String nombrePaciente = texto(paciente.child("nombre").getValue(String.class));
         boolean todos = true;
-
-        for (DataSnapshot cuidador : paciente.child("cuidadores").getChildren()) {
-            String uidCuidador = cuidador.getKey();
+        for (String uidCuidador : destinatarios(paciente)) {   // T125: cuidadores + familiares
             List<String> pendientes = new ArrayList<>();
             for (DataSnapshot token : leer(bd.child("usuarios").child(uidCuidador).child("fcmTokens")).getChildren()) {
                 if (!enviados.contains(token.getKey())) pendientes.add(token.getKey());
