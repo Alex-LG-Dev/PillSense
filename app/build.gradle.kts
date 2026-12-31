@@ -45,6 +45,8 @@ dependencies {
     implementation(libs.firebase.database)
     // Avisos al cuidador de tomas olvidadas (T071)
     implementation(libs.firebase.messaging)
+    // Actualizar el widget con la App cerrada (T130)
+    implementation(libs.work.runtime)
 
     //Inicio de sesión con Google
     implementation("com.google.firebase:firebase-auth")

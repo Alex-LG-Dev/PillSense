@@ -18,6 +18,11 @@
     <!-- Enseñar la pantalla azul de aviso a pantalla completa con el móvil bloqueado -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
+    <!-- WorkManager (T130) lo añade para trabajos en primer plano, que aquí no se usan -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:node="remove" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -186,6 +191,23 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
+        </receiver>
+
+        <!-- Widget con la próxima toma (T130). También se repinta si cambia la hora del móvil -->
+        <receiver
+            android:name=".ProximaTomaWidget"
+            android:exported="false"
+            android:label="@string/widget_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_proxima_toma" />
         </receiver>
     </application>
     <!-- Cámara para hacer la foto de perfil o del medicamento (T037) -->

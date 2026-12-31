@@ -38,7 +38,13 @@ public class MainActivity extends AppCompatActivity {
             splash.setKeepOnScreenCondition(() -> SystemClock.uptimeMillis() - inicio < SPLASH_MINIMO_MS);
         }
         splash.setOnExitAnimationListener(proveedor -> {
-            View icono = proveedor.getIconView();
+            View icono = null;
+            try {
+                icono = proveedor.getIconView();
+            } catch (NullPointerException e) {
+                // Al abrir la App desde el widget (T130) Android no pone icono, y esta versión de
+                // la librería falla en vez de devolver null
+            }
             if (icono != null) {
                 icono.animate().scaleX(1.15f).scaleY(1.15f).setDuration(SPLASH_SALIDA_MS).start();
             }
