@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.util.Log;
 import android.util.Patterns;
+import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -58,6 +59,7 @@ public class RegistroActivity extends AppCompatActivity {
     private EditText etContrasena;
     private RadioGroup rgRol;
     private CheckBox cbTerminos;
+    private EditText etCodigoInvitacion;   // T125
 
     private FirebaseAuth mAuth;
     private CredentialManager credentialManager;
@@ -75,6 +77,12 @@ public class RegistroActivity extends AppCompatActivity {
         etContrasena = findViewById(R.id.etContrasenaRegistro);
         rgRol = findViewById(R.id.rgRol);
         cbTerminos = findViewById(R.id.cbTerminos);
+        etCodigoInvitacion = findViewById(R.id.etCodigoInvitacion);
+
+        // T125: el código solo se ve si elige "Familiar invitado"
+        View layoutCodigo = findViewById(R.id.layoutCodigoInvitacion);
+        rgRol.setOnCheckedChangeListener((grupo, id) ->
+                layoutCodigo.setVisibility(id == R.id.rbInvitado ? View.VISIBLE : View.GONE));
 
         // Firebase y Credential Manager
         mAuth = FirebaseAuth.getInstance();
@@ -148,6 +156,7 @@ public class RegistroActivity extends AppCompatActivity {
             Toast.makeText(this, "Debes aceptar los términos", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!codigoInvitacionValido()) return;   // T125
 
         // Crea el usuario en Firebase Auth y guarda nombre, rol y correo en la base de datos
         mAuth.createUserWithEmailAndPassword(correo, contrasena)
@@ -167,12 +176,48 @@ public class RegistroActivity extends AppCompatActivity {
 
                     user.updateProfile(new UserProfileChangeRequest.Builder()
                             .setDisplayName(nombre).build());
-                    guardarDatosYEntrar(user, nombre);
+                    guardarDatosYEntrar(user, nombre, true);
                 });
     }
 
 
-    private void guardarDatosYEntrar(FirebaseUser user, String nombre) {
+    /** T125: ¿ha elegido "Familiar invitado"? */
+    private boolean esInvitado() {
+        return rgRol.getCheckedRadioButtonId() == R.id.rbInvitado;
+    }
+
+    /** T125: si es invitado, tiene que haber escrito el código. */
+    private boolean codigoInvitacionValido() {
+        if (!esInvitado()) return true;
+        if (Invitaciones.limpiar(etCodigoInvitacion.getText().toString()).length() != 8) {
+            etCodigoInvitacion.setError("Escribe el código de 8 letras y números del correo");
+            etCodigoInvitacion.requestFocus();
+            return false;
+        }
+        return true;
+    }
+
+    private void guardarDatosYEntrar(FirebaseUser user, String nombre, boolean cuentaNueva) {
+        // T125: el familiar se guarda canjeando la invitación
+        if (esInvitado()) {
+            if (!cuentaNueva) {   // no cambiar el rol de una cuenta que ya existía
+                mAuth.signOut();
+                Toast.makeText(this, "Ese correo ya tiene cuenta. Inicia sesión.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Invitaciones.canjear(etCodigoInvitacion.getText().toString(), user, nombre, error -> {
+                if (error == null) {
+                    Toast.makeText(this, "Bienvenido, " + nombre, Toast.LENGTH_SHORT).show();
+                    Navegacion.abrirPantallaInicio(this);
+                    return;
+                }
+                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+                etCodigoInvitacion.setError(error);
+                Invitaciones.borrarCuentaNueva(user);   // que no quede una cuenta a medias
+            });
+            return;
+        }
+
         String rol = (rgRol.getCheckedRadioButtonId() == R.id.rbPaciente) ? "paciente" : "cuidador";
 
         Map<String, Object> datos = new HashMap<>();
@@ -196,6 +241,7 @@ public class RegistroActivity extends AppCompatActivity {
             Toast.makeText(this, "Debes aceptar los términos", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!codigoInvitacionValido()) return;   // T125
 
         GetSignInWithGoogleOption opcionGoogle = new GetSignInWithGoogleOption.Builder(
                 getString(R.string.default_web_client_id)
@@ -244,7 +290,9 @@ public class RegistroActivity extends AppCompatActivity {
                             String nombre = (user != null && user.getDisplayName() != null)
                                     ? user.getDisplayName() : "";
 
-                            if (user != null) guardarDatosYEntrar(user, nombre);
+                            boolean nueva = task.getResult().getAdditionalUserInfo() != null
+                                    && task.getResult().getAdditionalUserInfo().isNewUser();   // T125
+                            if (user != null) guardarDatosYEntrar(user, nombre, nueva);
                         } else {
                             Log.e(TAG, "Error al registrarse en Firebase", task.getException());
                             Toast.makeText(this, "Error al registrarse con Google",
@@ -263,6 +311,7 @@ public class RegistroActivity extends AppCompatActivity {
             Toast.makeText(this, "Debes aceptar los términos", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!codigoInvitacionValido()) return;   // T125
         LoginManager.getInstance().logInWithReadPermissions(this, Arrays.asList("email", "public_profile"));
     }
 
@@ -276,7 +325,9 @@ public class RegistroActivity extends AppCompatActivity {
                         String nombre = (user != null && user.getDisplayName() != null)
                                 ? user.getDisplayName() : "";
 
-                        if (user != null) guardarDatosYEntrar(user, nombre);
+                        boolean nueva = task.getResult().getAdditionalUserInfo() != null
+                                && task.getResult().getAdditionalUserInfo().isNewUser();   // T125
+                        if (user != null) guardarDatosYEntrar(user, nombre, nueva);
                     } else {
                         Log.e(TAG, "Error al registrarse en FB", task.getException());
                         Toast.makeText(this, "Error al registrarse con Facebook", Toast.LENGTH_SHORT).show();
