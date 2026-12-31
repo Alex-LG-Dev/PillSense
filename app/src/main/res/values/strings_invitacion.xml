@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Invitar a un familiar (T125) -->
+
 <resources>
     <!-- Comunes -->
     <string name="cancelar">Cancelar</string>
@@ -29,4 +30,6 @@
     <string name="invitar_quitar_mensaje">Dejará de recibir los avisos y de ver al paciente. Podrás invitarle otra vez.</string>
     <string name="invitar_correo_asunto">%1$s te invita a PillSense</string>
     <string name="invitar_correo_cuerpo">Hola:\n\n%1$s te invita a seguir a %2$s en PillSense, el pastillero inteligente. Recibirás los avisos de las tomas olvidadas y podrás ver sus pastillas, pero no cambiar nada.\n\n1. Instala la app PillSense.\n2. Pulsa Registrarse y elige \"Familiar invitado\".\n3. Regístrate con ESTE correo (%4$s).\n4. Escribe este código: %3$s\n\nEl código es de un solo uso y caduca en 7 días.</string>
+    <string name="invitado_sin_tomas">No hay tomas pendientes para hoy.</string>
+    <string name="invitado_sin_acceso">Ya no tienes acceso a este paciente. Habla con su cuidador.</string>
 </resources>

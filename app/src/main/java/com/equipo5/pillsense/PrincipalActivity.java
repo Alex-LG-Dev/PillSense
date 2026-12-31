@@ -46,6 +46,10 @@ public class PrincipalActivity extends AppCompatActivity {
             R.drawable.ic_pestana_historial
     };
 
+    // T125: posiciones de titulos e iconos que ve cada uno
+    private static final int[] PESTANAS_TODAS = {0, 1, 2, 3};
+    private static final int[] PESTANAS_INVITADO = {0, 3};   // solo Hoy e Historial
+
     private DrawerLayout drawerLayout;
     private NavigationView navigationView;
     private FirebaseAuth mAuth;
@@ -126,7 +130,7 @@ public class PrincipalActivity extends AppCompatActivity {
         configurarCabeceraMenu();
 
         if (navigationView != null) {
-             navigationView.setNavigationItemSelectedListener(item -> {
+            navigationView.setNavigationItemSelectedListener(item -> {
                 int id = item.getItemId();
                 if (id == R.id.nav_perfil) {
                     startActivity(new Intent(PrincipalActivity.this, PerfilActivity.class));
@@ -141,7 +145,7 @@ public class PrincipalActivity extends AppCompatActivity {
                 } else if (id == R.id.nav_ayuda) {
                     startActivity(new Intent(PrincipalActivity.this, ManualActivity.class));
                 } else if (id == R.id.nav_invitar_familiar) {   // T125
-                    startActivity(new Intent(PrincipalActivity.this, InvitarFamiliarActivity.class));   // T125
+                    startActivity(new Intent(PrincipalActivity.this, InvitarFamiliarActivity.class));
                 } else if (id == R.id.nav_acerca_de) {
                     startActivity(new Intent(PrincipalActivity.this, AcercaDeActivity.class));
                 } else if (id == R.id.nav_cerrar_sesion) {
@@ -151,33 +155,38 @@ public class PrincipalActivity extends AppCompatActivity {
                 return true;
             });
         }
-        // T125: el familiar invitado no puede invitar a otros
-        if (navigationView != null) {
-            navigationView.getMenu().findItem(R.id.nav_invitar_familiar)
-                    .setVisible(!Roles.esInvitado(this));
+
+        // T125: el familiar invitado solo ve las tomas, el historial y los avisos
+        boolean invitado = Roles.esInvitado(this);
+        int[] pestanas = invitado ? PESTANAS_INVITADO : PESTANAS_TODAS;
+        if (navigationView != null && invitado) {
+            int[] ocultas = {R.id.nav_mis_pacientes, R.id.nav_pastillero, R.id.nav_tutorial,
+                    R.id.nav_ayuda, R.id.nav_invitar_familiar};
+            for (int opcion : ocultas) {
+                navigationView.getMenu().findItem(opcion).setVisible(false);
+            }
         }
 
         if (viewPager != null) {
-            viewPager.setAdapter(new PestanasAdapter(this));
-        }
-        if (viewPager != null) {
-            viewPager.setAdapter(new PestanasAdapter(this));
+            viewPager.setAdapter(new PestanasAdapter(this, pestanas));
         }
 
         if (tabs != null && viewPager != null) {
             new TabLayoutMediator(tabs, viewPager, (tab, posicion) -> {
-                tab.setText(titulos[posicion]);
-                tab.setIcon(iconos[posicion]);
+                tab.setText(titulos[pestanas[posicion]]);
+                tab.setIcon(iconos[pestanas[posicion]]);
             }).attach();
         }
 
         if (viewPager != null) {
-            viewPager.setCurrentItem(
-                    getIntent().getIntExtra(EXTRA_PESTANA, PESTANA_HOY), false);
+            // T125: el invitado siempre empieza en "Hoy" (no tiene la pestaña Pastillero)
+            viewPager.setCurrentItem(invitado ? PESTANA_HOY
+                    : getIntent().getIntExtra(EXTRA_PESTANA, PESTANA_HOY), false);
         }
 
         // Muestra el tutorial solo la primera vez que entra este usuario (T107)
-        TutorialActivity.mostrarSiEsPrimeraVez(this);
+        // T125: el tutorial explica cosas que el familiar invitado no puede hacer
+        if (!invitado) TutorialActivity.mostrarSiEsPrimeraVez(this);
     }
 
     /** Pedir permiso para enseñar notificaciones (Android 13 o superior). */

@@ -59,6 +59,8 @@ public class PerfilActivity extends AppCompatActivity {
         findViewById(R.id.filaManual).setOnClickListener(v ->
                 startActivity(new Intent(this, ManualActivity.class)
                         .putExtra(ManualActivity.EXTRA_ES_PACIENTE, esPaciente)));
+        // T125: el manual explica cosas que el familiar invitado no puede hacer
+        if (Roles.esInvitado(this)) findViewById(R.id.filaManual).setVisibility(View.GONE);
     }
 
     /** En onResume para que, al volver de "Editar mis datos", se vean los cambios. */
@@ -110,7 +112,8 @@ public class PerfilActivity extends AppCompatActivity {
 
                         String rol = datos.child("rol").getValue(String.class);
                         esPaciente = "paciente".equals(rol);
-                        tvRol.setText(esPaciente ? "Paciente" : "Cuidador");
+                        tvRol.setText(esPaciente ? "Paciente"
+                                : Roles.INVITADO.equals(rol) ? "Familiar invitado" : "Cuidador");   // T125
                         // Si el usuario ha puesto su foto, se ve en lugar de la de Google/Facebook
                         Bitmap foto = FotoUtils.deBase64(datos.child("foto").getValue(String.class));
                         if (foto != null) {

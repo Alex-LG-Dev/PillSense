@@ -63,6 +63,7 @@ public class HoyFragment extends Fragment {
     private TomaAdapter adapter;
     private TextView tvSinTomas;
     private TextView tvFecha;
+    private boolean invitado;   // T125: el familiar invitado solo mira
 
     public HoyFragment() {
         super(R.layout.fragment_hoy);
@@ -79,6 +80,7 @@ public class HoyFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        invitado = Roles.esInvitado(requireContext());
 
         // Lista de tomas: RecyclerView con su adapter
         RecyclerView rvTomas = view.findViewById(R.id.rvTomas);
@@ -86,11 +88,13 @@ public class HoyFragment extends Fragment {
         adapter = new TomaAdapter(new TomaAdapter.OnTomaListener() {
             @Override
             public void alTocarIcono(Toma toma, boolean marcarComoTomada) {
+                if (invitado) return;   // T125
                 marcar(toma.getId(), toma, marcarComoTomada);
             }
 
             @Override
             public void alTocarFila(Toma toma) {
+                if (invitado) return;   // T125
                 // Abre el formulario para editar esa toma
                 Intent editar = new Intent(requireContext(), TomaActivity.class);
                 editar.putExtra(TomaActivity.EXTRA_ID, toma.getId());
@@ -99,6 +103,7 @@ public class HoyFragment extends Fragment {
         });
         rvTomas.setAdapter(adapter);
         tvSinTomas = view.findViewById(R.id.tvSinTomas);
+        if (invitado) tvSinTomas.setText(R.string.invitado_sin_tomas);   // T125
         tvFecha = view.findViewById(R.id.tvFecha);
 
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
@@ -119,6 +124,15 @@ public class HoyFragment extends Fragment {
 
                 @Override
                 public void onCancelled(@NonNull DatabaseError error) {
+                    // T125: el cuidador le ha quitado el acceso
+                    if (invitado && error.getCode() == DatabaseError.PERMISSION_DENIED) {
+                        ultimasTomas = null;
+                        if (getView() == null) return;
+                        adapter.actualizar(new ArrayList<>(), new HashSet<>());
+                        tvSinTomas.setText(R.string.invitado_sin_acceso);
+                        tvSinTomas.setVisibility(View.VISIBLE);
+                        return;
+                    }
                     if (isAdded()) {
                         Toast.makeText(requireContext(), error.getMessage(), Toast.LENGTH_LONG).show();
                     }
@@ -148,6 +162,8 @@ public class HoyFragment extends Fragment {
         // Botón flotante: abre el formulario para crear una toma nueva
         view.findViewById(R.id.fabNuevaToma).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), TomaActivity.class)));
+        // T125: el invitado no puede crear tomas
+        if (invitado) view.findViewById(R.id.fabNuevaToma).setVisibility(View.GONE);
     }
 
     @Override
@@ -211,6 +227,11 @@ public class HoyFragment extends Fragment {
             // >= 0: en cuanto el reloj alcanza la hora límite (ej. 17:13 >= 17:13), caduca
             if (horaLimite != null && horaLimite.length() == 5 && ahora.compareTo(horaLimite) >= 0) {
                 String idToma = toma.getId();
+                // T125: el invitado no guarda nada; ve la toma como olvidada hasta que pase al historial
+                if (invitado) {
+                    if (!tomadasHoy.contains(idToma)) tomas.add(toma);
+                    continue;
+                }
                 if (idToma != null && uidDatos != null) {
                     DatabaseReference refReg = FirebaseDatabase.getInstance(DB_URL)
                             .getReference("registros")
