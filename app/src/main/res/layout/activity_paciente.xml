@@ -30,7 +30,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="Hola, Carmen"
+                android:text="Hola"
                 android:textColor="@color/texto_principal"
                 android:textSize="30sp"
                 android:textStyle="bold" />
@@ -61,7 +61,7 @@
                     android:layout_marginStart="4dp"
                     android:text="@string/manual_boton_paciente"
                     android:textColor="?attr/colorPrimary"
-                    android:textSize="15sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

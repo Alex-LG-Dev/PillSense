@@ -56,7 +56,7 @@ public class FarmaciasActivity extends AppCompatActivity implements OnMapReadyCa
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        BarraAcciones.prepararVentana(this);
+        BarraAcciones.prepararVentanaSinBarra(this);
         setContentView(R.layout.activity_farmacias);
 
         // Baja el texto superior para que no se solape con los iconos de la barra de estado

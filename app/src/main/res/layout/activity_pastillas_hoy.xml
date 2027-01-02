@@ -57,7 +57,7 @@
         android:layout_marginTop="8dp"
         android:max="5"
         android:progress="2"
-        app:indicatorColor="@color/verde_bosque"
+        app:indicatorColor="@color/aviso_stock"
         app:trackColor="@color/fondo_tarjeta"
         app:trackCornerRadius="7dp"
         app:trackThickness="14dp" />
@@ -104,7 +104,7 @@
                     android:layout_height="22dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_toma_hecha"
-                    app:tint="@color/verde_bosque" />
+                    app:tint="@color/aviso_stock" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -112,12 +112,12 @@
                     android:layout_marginStart="6dp"
                     android:text="Tomada"
                     android:textColor="@color/texto_secundario"
-                    android:textSize="15sp" />
+                    android:textSize="16sp" />
 
                 <ImageView
                     android:layout_width="22dp"
                     android:layout_height="22dp"
-                    android:layout_marginStart="16dp"
+                    android:layout_marginStart="10dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_toma_pendiente"
                     app:tint="@color/texto_secundario" />
@@ -128,12 +128,12 @@
                     android:layout_marginStart="6dp"
                     android:text="Pendiente"
                     android:textColor="@color/texto_secundario"
-                    android:textSize="15sp" />
+                    android:textSize="16sp" />
 
                 <ImageView
                     android:layout_width="22dp"
                     android:layout_height="22dp"
-                    android:layout_marginStart="16dp"
+                    android:layout_marginStart="10dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_toma_olvidada"
                     app:tint="@color/texto_secundario" />
@@ -144,7 +144,7 @@
                     android:layout_marginStart="6dp"
                     android:text="No tomada"
                     android:textColor="@color/texto_secundario"
-                    android:textSize="15sp" />
+                    android:textSize="16sp" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

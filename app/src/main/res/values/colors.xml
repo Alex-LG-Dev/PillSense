@@ -38,6 +38,9 @@
     <color name="aviso_stock">@color/verde_bosque</color>
     <color name="toma_olvidada">@color/azul_pillsense</color>
     <color name="boton_ayuda">@color/error_suave</color>
+    <!-- T123: campos de texto y enlaces, para que se lean también en oscuro -->
+    <color name="fondo_campo">@color/white</color>
+    <color name="texto_enlace">@color/azul_pillsense</color>
 
     <!-- Splash screen (T031): azul cielo suave -->
     <color name="splash_fondo">#CFE2F5</color>

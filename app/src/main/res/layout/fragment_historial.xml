@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/texto_secundario"
-            android:textSize="14sp"
+            android:textSize="16sp"
             tools:text="Esta semana · 1 al 7 de noviembre" />
 
         <!-- 2. TARJETA AZUL: cumplimiento del periodo -->
@@ -77,7 +77,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="16sp"
                         tools:text="2 olvidadas" />
                 </LinearLayout>
             </LinearLayout>
@@ -97,9 +97,11 @@
                 android:layout_weight="1"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
+                android:letterSpacing="0"
+                android:paddingHorizontal="4dp"
                 android:textAllCaps="false"
                 android:textColor="@color/texto_principal"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 app:backgroundTint="@color/fondo_tarjeta"
                 app:cornerRadius="16dp"
                 tools:text="Desde: 1 nov" />
@@ -112,9 +114,11 @@
                 android:layout_weight="1"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
+                android:letterSpacing="0"
+                android:paddingHorizontal="4dp"
                 android:textAllCaps="false"
                 android:textColor="@color/texto_principal"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 app:backgroundTint="@color/fondo_tarjeta"
                 app:cornerRadius="16dp"
                 tools:text="Hasta: 7 nov" />
@@ -130,9 +134,10 @@
             android:insetRight="0dp"
             android:maxLines="1"
             android:text="Medicamento: Todos"
+            android:letterSpacing="0"
             android:textAllCaps="false"
             android:textColor="@color/texto_principal"
-            android:textSize="15sp"
+            android:textSize="16sp"
             app:backgroundTint="@color/fondo_tarjeta"
             app:cornerRadius="16dp"
             app:icon="@drawable/ic_chevron_abajo"
@@ -183,7 +188,7 @@
                         android:layout_marginStart="4dp"
                         android:text="Hechas"
                         android:textColor="@color/texto_secundario"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
 
                     <View
                         android:layout_width="10dp"
@@ -198,7 +203,7 @@
                         android:layout_marginStart="4dp"
                         android:text="Olvidadas"
                         android:textColor="@color/texto_secundario"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
                 </LinearLayout>
 
                 <com.equipo5.pillsense.GraficaHistorialView
@@ -224,8 +229,10 @@
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:text="Todas"
+                android:letterSpacing="0"
+                android:paddingHorizontal="4dp"
                 android:textAllCaps="false"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 app:cornerRadius="16dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -237,8 +244,10 @@
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:text="Tomadas"
+                android:letterSpacing="0"
+                android:paddingHorizontal="4dp"
                 android:textAllCaps="false"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 app:cornerRadius="16dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -250,8 +259,10 @@
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:text="Olvidadas"
+                android:letterSpacing="0"
+                android:paddingHorizontal="4dp"
                 android:textAllCaps="false"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 app:cornerRadius="16dp" />
         </LinearLayout>
 
@@ -261,10 +272,11 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
+            android:letterSpacing="0"
             android:text="Exportar PDF"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="15sp"
+            android:textSize="16sp"
             app:backgroundTint="@color/azul_pillsense"
             app:cornerRadius="16dp" />
 

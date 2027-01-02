@@ -27,8 +27,8 @@
         <item>En la pestaña «Pastillero» ves cada cajón con el medicamento que tiene asignado y su foto.</item>
         <item>En la pestaña «Historial» puedes ver las tomas de días anteriores.\n\nTambién verás el porcentaje de tomas hechas en la semana.</item>
         <item>Si el paciente no abre el cajón antes de la hora límite, recibirás una notificación en el móvil.\n\nAsegúrate de tener las notificaciones de PillSense activadas.</item>
-        <item>Próximamente: podrás vincular el pastillero a tu cuenta.\n\nSolo tendrás que escribir en la App el código que aparece en la pantalla del pastillero.</item>
-        <item>Próximamente: activa el «Modo relleno» antes de rellenar los cajones.\n\nAsí, esas aperturas no contarán como tomas.</item>
+        <item>En la pestaña «Pastillero» pulsa «Vincular pastillero».\n\nEscribe en la App el código de 6 números que aparece en la pantalla del pastillero.</item>
+        <item>En la pestaña «Pastillero» activa el «Modo relleno» antes de rellenar los cajones.\n\nAsí, esas aperturas no contarán como tomas. Se desactiva solo a los 10 minutos.</item>
         <item>Desde el menú lateral, en «Perfil», puedes ver y editar tus datos.\n\nTambién puedes cambiar la foto y la contraseña, y cerrar sesión.</item>
     </string-array>
 
@@ -45,7 +45,7 @@
     </string-array>
 
     <string-array name="manual_paciente_textos">
-        <item>Al abrir la app verás la pastilla que te toca ahora.\n\nTambién verás en qué cajón está y a qué hora tomarla.</item>
+        <item>Al abrir la App verás la pastilla que te toca ahora.\n\nTambién verás en qué cajón está y a qué hora tomarla.</item>
         <item>A la hora de la toma, el móvil te avisará con una pantalla grande.\n\nAbre el cajón que te indica y coge la pastilla.</item>
         <item>Cuando te tomes la pastilla, pulsa el botón «Ya me la he tomado».\n\nTu cuidador lo verá en su móvil.</item>
         <item>Si en ese momento no puedes, pulsa «Avísame en 5 minutos».\n\nEl móvil te volverá a avisar.</item>

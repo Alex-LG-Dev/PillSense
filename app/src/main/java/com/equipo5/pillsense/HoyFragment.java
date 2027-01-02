@@ -134,7 +134,7 @@ public class HoyFragment extends Fragment {
                         return;
                     }
                     if (isAdded()) {
-                        Toast.makeText(requireContext(), error.getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(requireContext(), R.string.error_cargar_datos, Toast.LENGTH_LONG).show();
                     }
                 }
             };

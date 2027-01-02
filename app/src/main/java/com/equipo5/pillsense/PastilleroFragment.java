@@ -298,8 +298,8 @@ public class PastilleroFragment extends Fragment {
                         aviso("¡Pastillero vinculado!");
                         cargarPastilleroVinculado();   // para que se vea el ID nuevo
                     })
-                    .addOnFailureListener(e -> aviso("No se ha podido vincular: " + e.getMessage()));
-        }).addOnFailureListener(e -> aviso("No se ha podido leer el código: " + e.getMessage()));
+                    .addOnFailureListener(e -> aviso("No se ha podido vincular. Inténtalo de nuevo."));
+        }).addOnFailureListener(e -> aviso("No se ha podido leer el código. Inténtalo de nuevo."));
     }
     /** Pone el ID del pastillero del paciente en la tarjeta, o "Sin pastillero vinculado". */
     private void cargarPastilleroVinculado() {
@@ -652,7 +652,7 @@ public class PastilleroFragment extends Fragment {
         @Override
         public void onCancelled(@NonNull DatabaseError error) {
             if (isAdded()) {
-                Toast.makeText(requireContext(), error.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(requireContext(), R.string.error_cargar_datos, Toast.LENGTH_LONG).show();
             }
         }
     }

@@ -8,11 +8,11 @@
         android:id="@+id/tvInfoFarmacias"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#E8F0FE"
+        android:background="@color/fondo_tarjeta"
         android:padding="12dp"
         android:text="Toca una farmacia en el mapa para abrir la ruta en Google Maps"
-        android:textColor="#1F1F1F"
-        android:textSize="14sp" />
+        android:textColor="@color/texto_principal"
+        android:textSize="16sp" />
 
     <fragment
         android:id="@+id/mapaFarmacias"

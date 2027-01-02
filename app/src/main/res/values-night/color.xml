@@ -21,6 +21,9 @@
     <color name="aviso_stock">@color/verde_menta</color>
     <color name="toma_olvidada">#3B7DD8</color>
     <color name="boton_ayuda">#FF7A6E</color>
+    <!-- T123: campos de texto y enlaces -->
+    <color name="fondo_campo">#0B1F37</color>
+    <color name="texto_enlace">#9DBDE0</color>
 
     <!-- Splash screen (T120) -->
     <color name="splash_fondo">@color/fondo_tarjeta</color>

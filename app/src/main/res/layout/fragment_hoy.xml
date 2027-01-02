@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:text="Domingo, 11 de octubre"
             android:textColor="@color/texto_secundario"
-            android:textSize="14sp" />
+            android:textSize="16sp" />
 
         <!-- 2. TARJETA AZUL: próxima toma -->
         <com.google.android.material.card.MaterialCardView
@@ -180,7 +180,7 @@
             android:layout_marginTop="16dp"
             android:text="@string/toma_sin_tomas"
             android:textColor="@color/texto_secundario"
-            android:textSize="15sp"
+            android:textSize="16sp"
             android:visibility="gone" />
 
     </LinearLayout>

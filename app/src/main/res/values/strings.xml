@@ -53,7 +53,7 @@
     <string name="med_leyendo">Leyendo la caja…</string>
     <string name="med_caja_leida">Comprueba el nombre y escribe la dosis</string>
     <string name="med_caja_no_leida">No se ha podido leer el nombre. Escríbelo a mano</string>
-    <string name="med_galeria">Elegir de galería</string>
+    <string name="med_galeria">Elegir de la galería</string>
     <string name="med_nombre">Nombre</string>
     <string name="med_nombre_hint">Ej. Omeprazol</string>
     <string name="med_dosis">Dosis</string>
@@ -65,12 +65,12 @@
     <string name="med_error_nombre">Escribe el nombre</string>
     <string name="med_error_dosis">Escribe la dosis</string>
     <string name="med_guardado">Medicamento guardado</string>
-    <string name="med_error_guardar">No se ha podido guardar: %1$s</string>
+    <string name="med_error_guardar">No se ha podido guardar. Inténtalo de nuevo.</string>
     <string name="med_sin_sesion">Inicia sesión para guardar medicamentos</string>
 
     <string name="med_error_foto">No se ha podido cargar la foto</string>
 
-    <string name="med_lista_vacia">Aún no has añadido ningún medicamento</string>
+    <string name="med_lista_vacia">Aún no has añadido ningún medicamento. Pulsa «Añadir medicamento» para empezar.</string>
     <plurals name="med_num">
         <item quantity="one">%d medicamento</item>
         <item quantity="other">%d medicamentos</item>
@@ -81,7 +81,7 @@
     <string name="med_borrar_si">Borrar</string>
     <string name="med_cancelar">Cancelar</string>
     <string name="med_borrado">Medicamento borrado</string>
-    <string name="med_error_borrar">No se ha podido borrar: %1$s</string>
+    <string name="med_error_borrar">No se ha podido borrar. Inténtalo de nuevo.</string>
     <!-- Lista de medicamentos comunes (T101) -->
     <string name="med_nombre_ayuda">Toca el campo para elegir de la lista de medicamentos comunes o escribe uno que no esté.</string>
     <string name="med_sugerencia_nombre">%1$s %2$s</string>
@@ -101,7 +101,7 @@
     <string name="toma_error_medicamento">Elige un medicamento</string>
     <string name="toma_error_limite">La hora límite tiene que ser después de la hora de la toma</string>
     <string name="toma_guardada">Toma guardada</string>
-    <string name="toma_error_guardar">No se ha podido guardar: %1$s</string>
+    <string name="toma_error_guardar">No se ha podido guardar. Inténtalo de nuevo.</string>
 
     <!-- Franja del día de cada cajón (1 mañana, 2 mediodía, 3 tarde, 4 noche) -->
     <string-array name="franjas_cajon">
@@ -121,7 +121,7 @@
     <string name="toma_borrar_titulo">¿Borrar toma?</string>
     <string name="toma_borrar_mensaje">Se borrará la toma de %1$s de las %2$s. No se puede deshacer.</string>
     <string name="toma_borrada">Toma borrada</string>
-    <string name="toma_error_borrar">No se ha podido borrar: %1$s</string>
+    <string name="toma_error_borrar">No se ha podido borrar. Inténtalo de nuevo.</string>
 
     <string name="foto_titulo">Cambiar foto</string>
     <string name="foto_hacer">Hacer foto</string>
@@ -135,4 +135,7 @@
     <string name="espera_mensaje">No hemos podido conectar con PillSense. Comprueba tu conexión a internet. Entrarás automáticamente cuando vuelva.</string>
     <string name="espera_reintentar">Reintentar</string>
     <string name="espera_conectando">Conectando…</string>
+
+    <!-- T123: error al leer de Firebase, en español -->
+    <string name="error_cargar_datos">No se han podido cargar los datos. Inténtalo de nuevo más tarde.</string>
 </resources>

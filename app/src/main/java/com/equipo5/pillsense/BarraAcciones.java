@@ -34,7 +34,15 @@ public final class BarraAcciones {
         EdgeToEdge.enable(
                 activity,
                 SystemBarStyle.dark(Color.TRANSPARENT),
-                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT));
+                SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT));   // T123: se ven también en oscuro
+    }
+
+    /** T123: igual, pero para pantallas sin barra azul: la hora y la batería van oscuras en modo claro y blancas en oscuro. */
+    public static void prepararVentanaSinBarra(AppCompatActivity activity) {
+        EdgeToEdge.enable(
+                activity,
+                SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+                SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT));
     }
 
     /**

@@ -64,7 +64,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:gravity="center"
-            android:text="Dale este código a la persona que te cuida. Lo tiene que escribir en su app de PillSense."
+            android:text="Dale este código a la persona que te cuida. Lo tiene que escribir en su App de PillSense."
             android:textColor="@color/texto_secundario"
             android:textSize="20sp" />
 

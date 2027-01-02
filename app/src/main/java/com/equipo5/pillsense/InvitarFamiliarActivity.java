@@ -69,7 +69,7 @@ public class InvitarFamiliarActivity extends AppCompatActivity {
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                tvSinInvitados.setText(error.getMessage());
+                tvSinInvitados.setText(R.string.error_cargar_datos);
             }
         };
     }

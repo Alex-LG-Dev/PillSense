@@ -24,6 +24,6 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/espacio_medio"
         android:layout_weight="1"
-        android:textColor="@color/azul_noche"
+        android:textColor="@color/texto_principal"
         android:textSize="@dimen/texto_normal" />
 </LinearLayout>

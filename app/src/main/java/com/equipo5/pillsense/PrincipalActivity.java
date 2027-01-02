@@ -65,7 +65,7 @@ public class PrincipalActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        BarraAcciones.prepararVentana(this);
+        BarraAcciones.prepararVentanaSinBarra(this);
         setContentView(R.layout.activity_principal);
         // Baja los botones de arriba (Menú, paciente y Avisos) para que no queden debajo de la hora y la cámara
         View barraSuperior = findViewById(R.id.layoutBotonesSuperiores);
@@ -232,10 +232,18 @@ public class PrincipalActivity extends AppCompatActivity {
             }
             // Si el usuario ha puesto su foto (T037), se ve en lugar de la de Google/Facebook
             if (ivFotoPerfil != null) {
+                // T123: mientras tanto, la foto de la cuenta (como en Perfil) o el icono de persona
+                if (currentUser.getPhotoUrl() != null) {
+                    ivFotoPerfil.setPadding(0, 0, 0, 0);
+                    Glide.with(this).load(currentUser.getPhotoUrl()).circleCrop()
+                            .error(R.drawable.ic_persona)
+                            .into(ivFotoPerfil);
+                }
                 dbUsuarios.child(currentUser.getUid()).child("foto").get().addOnSuccessListener(datos -> {
                     if (isFinishing() || isDestroyed()) return;
                     Bitmap foto = FotoUtils.deBase64(datos.getValue(String.class));
                     if (foto != null) {
+                        ivFotoPerfil.setPadding(0, 0, 0, 0);
                         Glide.with(this).load(foto).circleCrop().into(ivFotoPerfil);
                     }
                 });

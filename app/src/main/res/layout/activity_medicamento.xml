@@ -101,8 +101,8 @@
                 android:inputType="textCapSentences"
                 android:paddingHorizontal="@dimen/espacio_medio"
                 android:popupBackground="@drawable/bg_campos"
-                android:textColor="@color/azul_noche"
-                android:textColorHint="@color/gris_pizarra"
+                android:textColor="@color/texto_principal"
+                android:textColorHint="@color/texto_secundario"
                 android:textSize="@dimen/texto_normal" />
 
             <TextView
@@ -132,8 +132,8 @@
                 android:importantForAutofill="no"
                 android:inputType="text"
                 android:paddingHorizontal="@dimen/espacio_medio"
-                android:textColor="@color/azul_noche"
-                android:textColorHint="@color/gris_pizarra"
+                android:textColor="@color/texto_principal"
+                android:textColorHint="@color/texto_secundario"
                 android:textSize="@dimen/texto_normal" />
 
             <!-- Aviso que solo se ve si la dosis se ha rellenado sola desde la lista (T101) -->
@@ -171,12 +171,12 @@
                 android:layout_marginTop="@dimen/espacio_pequeno"
                 android:text="@string/med_borrar"
                 android:textAllCaps="false"
-                android:textColor="@color/error_suave"
+                android:textColor="@color/boton_ayuda"
                 android:textSize="@dimen/texto_boton"
                 android:textStyle="bold"
                 android:visibility="gone"
                 app:cornerRadius="@dimen/radio_esquina"
-                app:strokeColor="@color/error_suave" />
+                app:strokeColor="@color/boton_ayuda" />
 
         </LinearLayout>
     </ScrollView>

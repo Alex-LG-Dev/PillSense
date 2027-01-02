@@ -58,7 +58,7 @@
             android:layout_marginTop="4dp"
             android:text="Ya tomada"
             android:textColor="@color/texto_secundario"
-            android:textSize="13sp" />
+            android:textSize="16sp" />
         <!-- T099: temperatura y humedad del cajón -->
         <TextView
             android:id="@+id/tvSensores"

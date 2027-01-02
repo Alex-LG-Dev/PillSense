@@ -50,7 +50,7 @@
             android:paddingVertical="4dp"
             android:text="AHORA"
             android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textSize="16sp"
             android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>

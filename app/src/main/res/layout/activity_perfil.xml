@@ -119,7 +119,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 4. PERSONA QUE CUIDAS (datos de ejemplo hasta tener el pastillero) -->
+        <!-- 4. PERSONA QUE CUIDAS (la rellena PerfilActivity) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -153,17 +153,19 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvPersonaCuidada"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Carmen"
+                        android:text="Sin paciente elegido"
                         android:textColor="@color/texto_principal"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvCambiarPersona"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Pastillero del salón · conectado"
+                        android:text="Toca para elegir paciente"
                         android:textColor="@color/texto_secundario"
                         android:textSize="16sp" />
                 </LinearLayout>

@@ -79,7 +79,7 @@
                 android:layout_marginTop="6dp"
                 android:text="20 mg · cajón 1"
                 android:textColor="@color/texto_secundario"
-                android:textSize="15sp" />
+                android:textSize="16sp" />
 
             <!-- Oculto: las pastillas que quedan serán de otra tarea -->
             <TextView
@@ -89,7 +89,7 @@
                 android:layout_marginTop="4dp"
                 android:text="Quedan 18"
                 android:textColor="@color/texto_secundario"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>

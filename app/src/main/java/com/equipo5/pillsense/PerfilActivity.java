@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -55,7 +54,7 @@ public class PerfilActivity extends AppCompatActivity {
         findViewById(R.id.filaEditar).setOnClickListener(v ->
                 startActivity(new Intent(this, EditarPerfilActivity.class)));
         findViewById(R.id.filaAvisos).setOnClickListener(v ->
-                Toast.makeText(this, "Avisos: próximamente", Toast.LENGTH_SHORT).show());
+                startActivity(new Intent(this, AvisosActivity.class)));
         findViewById(R.id.filaManual).setOnClickListener(v ->
                 startActivity(new Intent(this, ManualActivity.class)
                         .putExtra(ManualActivity.EXTRA_ES_PACIENTE, esPaciente)));
@@ -70,6 +69,22 @@ public class PerfilActivity extends AppCompatActivity {
         if (usuario == null) return;
         mostrarDatosDeLaCuenta();
         cargarDatosDeLaBaseDeDatos();
+        mostrarPersonaQueCuidas();
+    }
+
+    /** T123: el paciente elegido de verdad. Al tocar la tarjeta se puede cambiar. */
+    private void mostrarPersonaQueCuidas() {
+        String nombre = PacienteActivo.hayElegido(this) ? PacienteActivo.nombre(this) : null;
+        TextView tvPersona = findViewById(R.id.tvPersonaCuidada);
+        tvPersona.setText(nombre != null && !nombre.isEmpty() ? nombre : "Sin paciente elegido");
+
+        // El familiar invitado solo mira: no gestiona pacientes
+        if (Roles.esInvitado(this)) {
+            findViewById(R.id.tvCambiarPersona).setVisibility(View.GONE);
+        } else {
+            findViewById(R.id.tarjetaPersona).setOnClickListener(v ->
+                    startActivity(new Intent(this, MisPacientesActivity.class)));
+        }
     }
 
     /** Lo que ya sabe Firebase Auth: nombre y correo. */

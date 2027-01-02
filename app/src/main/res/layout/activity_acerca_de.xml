@@ -4,7 +4,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/fondo_pantalla"
     android:orientation="vertical"
     tools:context=".AcercaDeActivity">
 
@@ -85,7 +85,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/acerca_de_que_es_titulo"
-                    android:textColor="@color/azul_noche"
+                    android:textColor="@color/texto_principal"
                     android:textSize="@dimen/texto_boton"
                     android:textStyle="bold" />
 
@@ -94,7 +94,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/espacio_pequeno"
                     android:text="@string/acerca_de_que_es_texto"
-                    android:textColor="@color/azul_noche"
+                    android:textColor="@color/texto_principal"
                     android:textSize="@dimen/texto_normal" />
 
             </LinearLayout>
@@ -114,7 +114,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/acerca_de_equipo"
-                    android:textColor="@color/azul_noche"
+                    android:textColor="@color/texto_principal"
                     android:textSize="@dimen/texto_boton"
                     android:textStyle="bold" />
 
@@ -154,7 +154,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/acerca_de_contacto"
-                    android:textColor="@color/azul_noche"
+                    android:textColor="@color/texto_principal"
                     android:textSize="@dimen/texto_normal"
                     android:textStyle="bold" />
 
@@ -168,7 +168,7 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="2dp"
-                android:background="@color/white" />
+                android:background="@color/fondo_pantalla" />
 
             <LinearLayout
                 android:id="@+id/enlacePrivacidad"
@@ -186,7 +186,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/acerca_de_privacidad"
-                    android:textColor="@color/azul_noche"
+                    android:textColor="@color/texto_principal"
                     android:textSize="@dimen/texto_normal"
                     android:textStyle="bold" />
 
@@ -200,7 +200,7 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="2dp"
-                android:background="@color/white" />
+                android:background="@color/fondo_pantalla" />
 
             <LinearLayout
                 android:id="@+id/enlaceTerminos"
@@ -218,7 +218,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/acerca_de_terminos"
-                    android:textColor="@color/azul_noche"
+                    android:textColor="@color/texto_principal"
                     android:textSize="@dimen/texto_normal"
                     android:textStyle="bold" />
 
@@ -237,7 +237,7 @@
                 android:layout_marginTop="@dimen/espacio_medio"
                 android:gravity="center"
                 android:text="@string/acerca_de_aviso"
-                android:textColor="@color/gris_pizarra"
+                android:textColor="@color/texto_secundario"
                 android:textSize="@dimen/texto_pequeno" />
         </LinearLayout>
     </ScrollView>

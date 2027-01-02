@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/fondo_pantalla"
     android:fillViewport="true"
     tools:context=".RegistroActivity">
 
@@ -35,7 +35,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/espacio_pequeno"
                 android:text="@string/registro_titulo"
-                android:textColor="@color/azul_noche"
+                android:textColor="@color/texto_principal"
                 android:textSize="@dimen/texto_boton"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -46,7 +46,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/espacio_grande"
             android:text="@string/label_nombre"
-            android:textColor="@color/azul_noche"
+            android:textColor="@color/texto_principal"
             android:textSize="@dimen/texto_pequeno" />
 
         <EditText
@@ -58,7 +58,7 @@
             android:background="@drawable/bg_campos"
             android:inputType="textPersonName"
             android:paddingHorizontal="@dimen/espacio_medio"
-            android:textColor="@color/azul_noche"
+            android:textColor="@color/texto_principal"
             android:textSize="@dimen/texto_normal" />
 
         <!-- Correo -->
@@ -67,7 +67,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/espacio_medio"
             android:text="@string/hint_correo_label"
-            android:textColor="@color/azul_noche"
+            android:textColor="@color/texto_principal"
             android:textSize="@dimen/texto_pequeno" />
 
         <EditText
@@ -80,8 +80,8 @@
             android:hint="@string/hint_correo"
             android:inputType="textEmailAddress"
             android:paddingHorizontal="@dimen/espacio_medio"
-            android:textColor="@color/azul_noche"
-            android:textColorHint="@color/gris_pizarra"
+            android:textColor="@color/texto_principal"
+            android:textColorHint="@color/texto_secundario"
             android:textSize="@dimen/texto_normal" />
 
         <!-- Contraseña -->
@@ -90,7 +90,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/espacio_medio"
             android:text="@string/label_contrasena"
-            android:textColor="@color/azul_noche"
+            android:textColor="@color/texto_principal"
             android:textSize="@dimen/texto_pequeno" />
 
         <EditText
@@ -102,7 +102,7 @@
             android:background="@drawable/bg_campos"
             android:inputType="textPassword"
             android:paddingHorizontal="@dimen/espacio_medio"
-            android:textColor="@color/azul_noche"
+            android:textColor="@color/texto_principal"
             android:textSize="@dimen/texto_normal" />
 
         <TextView
@@ -110,7 +110,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/minimo_caracteres"
-            android:textColor="@color/gris_pizarra"
+            android:textColor="@color/texto_secundario"
             android:textSize="@dimen/texto_pequeno" />
 
         <!-- Paciente / Cuidador -->
@@ -119,7 +119,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/espacio_medio"
             android:text="@string/label_soy"
-            android:textColor="@color/azul_noche"
+            android:textColor="@color/texto_principal"
             android:textSize="@dimen/texto_pequeno" />
 
         <RadioGroup
@@ -135,7 +135,7 @@
                 android:buttonTint="@color/verde_menta"
                 android:checked="true"
                 android:text="@string/rol_paciente"
-                android:textColor="@color/azul_noche"
+                android:textColor="@color/texto_principal"
                 android:textSize="@dimen/texto_pequeno" />
 
             <RadioButton
@@ -144,7 +144,7 @@
                 android:layout_height="48dp"
                 android:buttonTint="@color/verde_menta"
                 android:text="@string/rol_cuidador"
-                android:textColor="@color/azul_noche"
+                android:textColor="@color/texto_principal"
                 android:textSize="@dimen/texto_pequeno" />
 
             <!-- T125: familiar invitado -->
@@ -154,7 +154,7 @@
                 android:layout_height="48dp"
                 android:buttonTint="@color/verde_menta"
                 android:text="@string/rol_invitado"
-                android:textColor="@color/azul_noche"
+                android:textColor="@color/texto_principal"
                 android:textSize="@dimen/texto_pequeno" />
         </RadioGroup>
 
@@ -171,7 +171,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/espacio_pequeno"
                 android:text="@string/label_codigo_invitacion"
-                android:textColor="@color/azul_noche"
+                android:textColor="@color/texto_principal"
                 android:textSize="@dimen/texto_pequeno" />
 
             <EditText
@@ -185,8 +185,8 @@
                 android:inputType="textCapCharacters|textNoSuggestions"
                 android:maxLength="9"
                 android:paddingHorizontal="@dimen/espacio_medio"
-                android:textColor="@color/azul_noche"
-                android:textColorHint="@color/gris_pizarra"
+                android:textColor="@color/texto_principal"
+                android:textColorHint="@color/texto_secundario"
                 android:textSize="@dimen/texto_normal" />
 
             <TextView
@@ -194,7 +194,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/ayuda_codigo_invitacion"
-                android:textColor="@color/gris_pizarra"
+                android:textColor="@color/texto_secundario"
                 android:textSize="@dimen/texto_pequeno" />
         </LinearLayout>
 
@@ -205,7 +205,7 @@
             android:layout_height="wrap_content"
             android:buttonTint="@color/verde_menta"
             android:text="@string/acepto_terminos"
-            android:textColor="@color/azul_noche"
+            android:textColor="@color/texto_principal"
             android:textSize="@dimen/texto_pequeno" />
 
         <!-- Botón crear cuenta -->
@@ -216,7 +216,7 @@
             android:layout_marginTop="@dimen/espacio_medio"
             android:text="@string/btn_crear_cuenta"
             android:textAllCaps="false"
-            android:textColor="@color/white"
+            android:textColor="@color/azul_noche"
             android:textSize="@dimen/texto_boton"
             android:textStyle="bold"
             app:backgroundTint="@color/verde_menta"
@@ -234,21 +234,21 @@
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1"
-                android:background="@color/gris_pizarra" />
+                android:background="@color/texto_secundario" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="@dimen/espacio_medio"
                 android:text="@string/o_registrate_con"
-                android:textColor="@color/gris_pizarra"
+                android:textColor="@color/texto_secundario"
                 android:textSize="@dimen/texto_pequeno" />
 
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1"
-                android:background="@color/gris_pizarra" />
+                android:background="@color/texto_secundario" />
         </LinearLayout>
 
         <!-- Google y Facebook -->
@@ -267,11 +267,11 @@
                 android:layout_weight="1"
                 android:text="@string/google"
                 android:textAllCaps="false"
-                android:textColor="@color/azul_noche"
+                android:textColor="@color/texto_principal"
                 android:textSize="@dimen/texto_normal"
                 android:textStyle="bold"
                 app:cornerRadius="@dimen/radio_esquina"
-                app:strokeColor="@color/azul_pillsense"
+                app:strokeColor="@color/texto_enlace"
                 app:strokeWidth="2dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -283,11 +283,11 @@
                 android:layout_weight="1"
                 android:text="@string/facebook"
                 android:textAllCaps="false"
-                android:textColor="@color/azul_noche"
+                android:textColor="@color/texto_principal"
                 android:textSize="@dimen/texto_normal"
                 android:textStyle="bold"
                 app:cornerRadius="@dimen/radio_esquina"
-                app:strokeColor="@color/azul_pillsense"
+                app:strokeColor="@color/texto_enlace"
                 app:strokeWidth="2dp" />
         </LinearLayout>
 
@@ -298,7 +298,7 @@
             android:layout_marginTop="@dimen/espacio_grande"
             android:gravity="center"
             android:text="@string/ya_tienes_cuenta"
-            android:textColor="@color/gris_pizarra"
+            android:textColor="@color/texto_secundario"
             android:textSize="@dimen/texto_pequeno" />
 
         <TextView
@@ -308,7 +308,7 @@
             android:gravity="center"
             android:minHeight="48dp"
             android:text="@string/inicia_sesion_link"
-            android:textColor="@color/azul_pillsense"
+            android:textColor="@color/texto_enlace"
             android:textSize="@dimen/texto_normal"
             android:textStyle="bold" />
 

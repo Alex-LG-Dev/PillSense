@@ -45,6 +45,6 @@
             android:layout_height="34dp"
             android:contentDescription="Tomada"
             android:src="@drawable/ic_toma_hecha"
-            app:tint="@color/verde_bosque" />
+            app:tint="@color/aviso_stock" />
     </LinearLayout>
 </LinearLayout>

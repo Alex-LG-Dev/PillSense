@@ -247,7 +247,7 @@ public class TomaActivity extends AppCompatActivity {
                 })
                 .addOnFailureListener(e -> {
                     btnGuardar.setEnabled(true);
-                    Toast.makeText(this, getString(R.string.toma_error_guardar, e.getMessage()),
+                    Toast.makeText(this, R.string.toma_error_guardar,
                             Toast.LENGTH_LONG).show();
                 });
     }
@@ -270,7 +270,7 @@ public class TomaActivity extends AppCompatActivity {
                     finish();
                 })
                 .addOnFailureListener(e ->
-                        Toast.makeText(this, getString(R.string.toma_error_borrar, e.getMessage()),
+                        Toast.makeText(this, R.string.toma_error_borrar,
                                 Toast.LENGTH_LONG).show());
     }
 

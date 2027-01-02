@@ -21,7 +21,7 @@
         android:layout_height="140dp"
         android:contentDescription="Hecho"
         android:src="@drawable/ic_toma_hecha"
-        app:tint="@color/verde_bosque" />
+        app:tint="@color/aviso_stock" />
 
     <TextView
         android:id="@+id/tvMuyBien"
@@ -66,7 +66,7 @@
                 android:layout_height="wrap_content"
                 android:text="PRÓXIMA PASTILLA"
                 android:textColor="@color/texto_secundario"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView

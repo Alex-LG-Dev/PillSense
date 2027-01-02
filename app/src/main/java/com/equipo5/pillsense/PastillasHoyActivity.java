@@ -243,7 +243,7 @@ public class PastillasHoyActivity extends AppCompatActivity {
 
                 ImageView ivEstado = fila.findViewById(R.id.ivEstado);
                 if (tomadasHoy.contains(toma.getId())) {
-                    ponerEstado(ivEstado, R.drawable.ic_toma_hecha, R.color.verde_bosque, "Tomada");
+                    ponerEstado(ivEstado, R.drawable.ic_toma_hecha, R.color.aviso_stock, "Tomada");
                 } else if (estaOlvidada(toma, ahora)) {
                     ponerEstado(ivEstado, R.drawable.ic_toma_olvidada, R.color.texto_secundario, "No tomada");
                     fila.setAlpha(0.6f);   // más clarita: ya no se puede tomar

@@ -43,7 +43,7 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/margen_pantalla"
         android:layout_marginTop="@dimen/espacio_grande"
-        android:text="Todavía no tienes pacientes.\n\nPídele a tu paciente el código que sale en su app, en «Ver mi código», y pulsa «Añadir paciente»."
+        android:text="Todavía no tienes pacientes.\n\nPídele a tu paciente el código que sale en su App, en «Ver mi código», y pulsa «Añadir paciente»."
         android:textColor="@color/texto_secundario"
         android:textSize="@dimen/texto_normal" />
 

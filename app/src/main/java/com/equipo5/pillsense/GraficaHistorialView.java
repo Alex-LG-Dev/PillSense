@@ -64,7 +64,7 @@ public class GraficaHistorialView extends View {
         paintOlvidadas.setColor(ContextCompat.getColor(context, R.color.error_suave));
         paintOlvidadas.setStyle(Paint.Style.FILL);
 
-        paintEje.setColor(ContextCompat.getColor(context, R.color.gris_pizarra));
+        paintEje.setColor(ContextCompat.getColor(context, R.color.texto_secundario));
         paintEje.setAlpha(60);
         paintEje.setStrokeWidth(1f * d);
 

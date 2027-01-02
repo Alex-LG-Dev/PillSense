@@ -8,7 +8,7 @@
             android:title="@string/menu_perfil" />
         <item
             android:id="@+id/nav_mis_pacientes"
-            android:icon="@drawable/ic_persona"
+            android:icon="@drawable/ic_menu_pacientes"
             android:title="Mis pacientes" />
 
         <item
@@ -23,7 +23,7 @@
 
         <item
             android:id="@+id/nav_tutorial"
-            android:icon="@drawable/ic_pestana_pastillero"
+            android:icon="@drawable/ic_menu_tutorial"
             android:title="Tutorial de la App" />
 
         <item
@@ -33,19 +33,19 @@
         <!-- T125: solo cuidador -->
         <item
             android:id="@+id/nav_invitar_familiar"
-            android:icon="@drawable/ic_persona"
+            android:icon="@drawable/ic_menu_invitar"
             android:title="@string/invitar_titulo" />
 
         <!-- T125: solo familiar invitado -->
         <item
             android:id="@+id/nav_codigo_invitacion"
-            android:icon="@drawable/ic_persona"
+            android:icon="@drawable/ic_menu_invitar"
             android:title="@string/codigo_menu"
             android:visible="false" />
 
         <item
             android:id="@+id/nav_acerca_de"
-            android:icon="@drawable/ic_avisos"
+            android:icon="@drawable/ic_menu_acerca_de"
             android:title="@string/menu_acerca_de" />
     </group>
 

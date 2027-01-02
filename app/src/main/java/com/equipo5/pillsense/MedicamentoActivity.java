@@ -173,7 +173,7 @@ public class MedicamentoActivity extends AppCompatActivity {
                 })
                 .addOnFailureListener(e -> {
                     btnGuardar.setEnabled(true);
-                    Toast.makeText(this, getString(R.string.med_error_guardar, e.getMessage()),
+                    Toast.makeText(this, R.string.med_error_guardar,
                             Toast.LENGTH_LONG).show();
                 });
     }
@@ -355,7 +355,7 @@ public class MedicamentoActivity extends AppCompatActivity {
                     finish();
                 })
                 .addOnFailureListener(e ->
-                        Toast.makeText(this, getString(R.string.med_error_borrar, e.getMessage()),
+                        Toast.makeText(this, R.string.med_error_borrar,
                                 Toast.LENGTH_LONG).show());
     }
 }

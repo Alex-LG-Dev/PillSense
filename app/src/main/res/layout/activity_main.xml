@@ -34,7 +34,7 @@
                 android:layout_height="@dimen/altura_boton"
                 android:text="@string/btn_iniciar_sesion"
                 android:textAllCaps="false"
-                android:textColor="@color/white"
+                android:textColor="@color/azul_noche"
                 android:textSize="@dimen/texto_boton"
                 android:textStyle="bold"
                 app:backgroundTint="@color/verde_menta"
@@ -52,7 +52,7 @@
                 android:textSize="@dimen/texto_boton"
                 android:textStyle="bold"
                 app:cornerRadius="@dimen/radio_esquina"
-                app:strokeColor="@color/azul_pillsense"
+                app:strokeColor="@color/texto_enlace"
                 app:strokeWidth="2dp" />
 
         </LinearLayout>

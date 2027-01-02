@@ -15,7 +15,7 @@
         android:id="@+id/tvSugerenciaNombre"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/azul_noche"
+        android:textColor="@color/texto_principal"
         android:textSize="@dimen/texto_normal"
         android:textStyle="bold"
         tools:text="Omeprazol 20 mg" />
@@ -24,7 +24,7 @@
         android:id="@+id/tvSugerenciaForma"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/gris_pizarra"
+        android:textColor="@color/texto_secundario"
         android:textSize="@dimen/texto_pequeno"
         tools:text="cápsulas · cantidad por unidad" />
 </LinearLayout>

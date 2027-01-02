@@ -25,9 +25,9 @@
             android:id="@+id/tvNumMedicamentos"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="4 medicamentos"
+            android:text="Cargando…"
             android:textColor="@color/texto_secundario"
-            android:textSize="14sp" />
+            android:textSize="16sp" />
 
         <!-- 2. LISTA: las tarjetas (item_medicamento.xml) se añaden desde PastillasFragment.java -->
         <LinearLayout
